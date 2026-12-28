@@ -10,7 +10,7 @@ import Dashboard from '../src/modules/Dashboard.jsx';
 import {UserManagement} from '../src/modules/Settings.jsx';
 const s=createTestingState(seed()),props={s,user:'OP-ADMIN',role:'SPV',accountId:'USER-ADMIN',act:()=>{},notify:()=>{},navigate:()=>{}};
 const html=renderToString(<Receiving {...props}/>);
-for(const text of ['Data &amp; panduan testing','Unggah daftar isi resi vendor'])assert(html.includes(text),text);
+for(const text of ['Data &amp; panduan testing','Unggah surat jalan'])assert(html.includes(text),text);
 assert(!html.includes('Paket uji Receiving siap'));
 const pack=renderToString(<TestingPack s={s} act={props.act}/>);for(const text of ['Paket uji Receiving siap','20 line','5 koli','1.400','Unduh data resi uji','Panduan &amp; label uji'])assert(pack.includes(text),text);
 assert(!html.includes('Konfirmasi penerimaan koli'));assert(!html.includes('EXP-TGL-0826'));

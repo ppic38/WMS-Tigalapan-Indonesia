@@ -195,3 +195,69 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .checking-layout table:has(.qty-input) .column-filter-trigger{display:none}
 .resi-rejected{margin:0 0 16px}
 .resi-rejected p{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+.upload-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.upload-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:24px 16px;border:2px dashed #cbd5df;border-radius:var(--radius);background:#f8fafc;cursor:pointer;transition:border-color .25s,background .25s}
+.upload-card:hover,.upload-card:focus-within{border-color:var(--blue)}
+.upload-card input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.upload-card-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#e8eef5;color:var(--blue)}
+.upload-card-name{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.upload-card-state{font-size:13px;font-weight:600;color:var(--blue)}
+.upload-card.done{border-style:solid;border-color:var(--green);background:#f1faf7}
+.upload-card.done .upload-card-icon{background:var(--green);color:#fff;animation:upload-pop .45s ease-out}
+.upload-card.done .upload-card-state{color:var(--green)}
+.upload-card.error{border-color:var(--red);background:#fdf4f4}
+.upload-card.error .upload-card-icon,.upload-card.error .upload-card-state{color:var(--red)}
+.upload-progress{width:100%;max-width:240px;height:6px;border-radius:99px;background:#dfe6ee;overflow:hidden}
+.upload-progress i{display:block;height:100%;background:var(--blue);animation:upload-fill .9s ease-in-out forwards}
+.upload-preview{margin-top:18px;animation:upload-rise .35s ease-out}
+.upload-preview dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.upload-preview dl div{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.upload-preview dt{font-size:12px;color:var(--muted)}
+.upload-preview dd{margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}
+.upload-preview img{display:block;max-height:160px;max-width:100%;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px}
+.upload-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.upload-success{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px;gap:6px}
+.upload-success>span{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--green);color:#fff;animation:upload-pop .55s ease-out}
+.upload-success h3{margin:10px 0 0}
+.upload-success p{color:var(--muted);margin:0 0 14px}
+.attachment-view img{max-width:100%;display:block;margin-bottom:12px}
+.attachment-view iframe{width:100%;height:65vh;border:0;margin-bottom:12px}
+@keyframes upload-fill{from{width:0}to{width:100%}}
+@keyframes upload-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes upload-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:640px){.upload-cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.upload-card.done .upload-card-icon,.upload-progress i,.upload-preview,.upload-success>span{animation:none}.upload-progress i{width:100%}}
+.operational-details.resi-rejected>summary,.operational-details.check-scan>summary,.upload-preview .operational-details>summary{display:list-item}
+/* Receiving: warna mengikuti sidebar (navy #0d1424, biru #2563eb); bidang putih tetap putih. */
+.main-shell:has(.receiving-page){--navy:#0d1424;--ink:#0d1424;--blue:#2563eb;--accent:#2563eb;--muted:#5f7090;--line:#e2e8f4;background:#f3f6fc;color:#0d1424}
+.main-shell:has(.receiving-page) .demo-ribbon{background:#eef4ff;border-color:#d6e3fd;color:#1e3a8a}
+.main-shell:has(.receiving-page) .demo-ribbon :is(span,b,strong,button,a){color:#1e3a8a;border-color:#b7ccfb}
+.main-shell:has(.receiving-page) .operator-strip select{border-color:#d6deee}
+.receiving-page :is(h1,h2,h3,strong,dd){color:#0d1424}
+.receiving-page :is(.eyebrow,.muted,dt,p.muted){color:#5f7090}
+.receiving-page .phase-steps>button{color:#5f7090;border-color:#e2e8f4}
+.receiving-page .phase-steps b{background:#e8effc;color:#5f7090}
+.receiving-page .phase-steps>button.active{background:#0d1424;border-color:#0d1424;color:#fff}
+.receiving-page .phase-steps>button.active b{background:#2563eb;color:#fff}
+.receiving-page .upload-card{border-color:#c7d5f2;background:#f8faff}
+.receiving-page .upload-card:hover,.receiving-page .upload-card:focus-within{border-color:#2563eb}
+.receiving-page .upload-card strong{color:#0d1424}
+.receiving-page .upload-card-icon{background:#e8effc;color:#2563eb}
+.receiving-page .upload-card-state{color:#2563eb}
+.receiving-page .upload-progress i{background:#2563eb}
+.receiving-page .upload-card.done{border-color:var(--green);background:#f1faf7}
+.receiving-page .upload-card.done .upload-card-icon{background:var(--green);color:#fff}
+.receiving-page .upload-card.done .upload-card-state{color:var(--green)}
+.receiving-page .upload-card.error{border-color:var(--red);background:#fdf4f4}
+.receiving-page .upload-card.error :is(.upload-card-icon,.upload-card-state){color:var(--red)}
+.receiving-page .operational-details>summary{color:#2563eb;background:#f8faff;border-color:#d6e3fd}
+.receiving-page .btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.receiving-page .btn.secondary{background:#fff;border-color:#d6deee;color:#0d1424}
+.receiving-page .btn.ghost{color:#2563eb}
+.checking-cart .cart-form>.btn{margin-bottom:0;min-height:48px}
+.checking-cart .cart-form>.field>input{height:48px}
+.receiving-page .intake-section{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#5f7090}
+.receiving-page .intake-section::before{content:'';width:4px;height:16px;border-radius:2px;background:#2563eb}
+.receiving-page .intake-section.history{margin-top:28px;padding-top:28px;border-top:2px dashed #c7d5f2}
+.receiving-page .intake-section.history::before{background:#0d1424}
+.receiving-page .intake-empty .empty{padding-top:28px;padding-bottom:28px}
