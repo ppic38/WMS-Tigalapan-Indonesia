@@ -193,3 +193,5 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .checking-layout table{min-width:0}
 .checking-layout th,.checking-layout td{padding-left:10px;padding-right:10px}
 .checking-layout table:has(.qty-input) .column-filter-trigger{display:none}
+.resi-rejected{margin:0 0 16px}
+.resi-rejected p{font-size:13px;margin:6px 0;overflow-wrap:anywhere}

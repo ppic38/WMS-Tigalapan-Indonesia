@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {seed,applyMutation,migrateState} from '../src/lib/data.js';
 import {packingColumns,importPackingList,validatePackingList} from '../src/lib/phase1.js';
 import {applyResiSnapshot,planResiImport,applyMokaStock,recordIntegrationReceipt,planMasterSkuSync,applyMasterSkuSync} from '../src/lib/integration.js';
+import {pullResi} from '../src/lib/integration-client.js';
 import {createIntegrationGateway} from '../server/integration-gateway.js';
 const manifest=s=>s.items.slice(0,2).map((i,n)=>({externalResiNo:'RESI-NEW',vendorName:'Vendor',expedition:'Courier',totalKoli:2,vendorKoliNo:'K'+n,sku:i.sku,qty:10}));
 test('Receiving needs resi only; duplicate shipment identity is normalized and previous data survives migration',()=>{
@@ -68,4 +69,15 @@ test('Gateway refuses disabled writes, untrusted Supabase hosts, false acknowled
  assert.equal((await gateway(req('resi'),{...env,SUPABASE_URL:'https://other.test'})).status,502);assert.equal(calls,0);
  assert.equal((await gateway(req('outbox',{action:'submit',event}),env)).status,502);
  const redirected=createIntegrationGateway(async(url,options)=>{assert.equal(options.redirect,'error');throw Error('redirect')});assert.equal((await redirected(req('resi'),env)).status,502);
+});
+
+test('Resi bermasalah tidak menahan resi lain; penarikan otomatis melaporkannya',async()=>{
+ const s=seed(),row=(no,sku)=>({externalResiNo:no,vendorName:'V',shippingDate:'2026-12-20',expedition:'E',totalKoli:1,vendorKoliNo:'K-'+no,poNumber:no,sku,qty:2});
+ const snapshot={snapshotId:'mix',rows:[row('BAIK',s.items[0].sku),row('RUSAK','UNKNOWN')]};
+ const plan=planResiImport(s,snapshot);assert.equal(plan.groups.length,1);assert.deepEqual(plan.rejected.map(x=>x.externalResiNo),['RUSAK']);
+ let state=s;const act=async fn=>state=applyMutation(state,fn),api=async path=>path==='status'?{enabled:true,miniErp:true}:snapshot;
+ const result=await pullResi({s,act,user:'TEST',api});
+ assert.equal(result.imported,1);assert.equal(state.receipts.length,s.receipts.length+1);assert.equal(result.rejected.length,1);
+ assert.equal((await pullResi({s:state,act,user:'TEST',api})).imported,0);
+ assert.equal(await pullResi({s,act,user:'TEST',api:async()=>({enabled:false})}),null);
 });

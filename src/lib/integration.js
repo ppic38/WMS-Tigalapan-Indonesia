@@ -56,10 +56,15 @@ export function planResiImport(s,snapshot){
   if(JSON.stringify(actual)!==JSON.stringify(expected)||incoming.some(r=>Number(r.totalKoli)!==receipt.expectedKoli||String(r.vendorName).trim()!==receipt.vendorName))errors.push(`Resi ${receipt.externalResiNo} sudah ada tetapi isi sumber berubah. Periksa perubahan di Mini ERP sebelum melanjutkan.`);
  }
  const rows=snapshot.rows.filter(r=>!exists.has(JSON.stringify([norm(r.expedition),norm(r.externalResiNo)])));
- if(!rows.length)return {rows:[],groups:[],errors,skipped:snapshot.rows.length};
- const validated=validatePackingList(s,rows);return {...validated,errors:[...errors,...validated.errors],skipped:snapshot.rows.length-rows.length};
+ if(!rows.length)return {rows:[],groups:[],errors,rejected:[],skipped:snapshot.rows.length};
+ // Impor per resi: satu resi bermasalah tidak boleh menahan resi lain yang datanya benar.
+ const validated=validatePackingList(s,rows),bad=new Map(),shipment=r=>JSON.stringify([norm(r.expedition),norm(r.externalResiNo)]);
+ for(const r of validated.rows)if(r.errors.length){const key=shipment(r),item=bad.get(key)||{externalResiNo:r.externalResiNo,expedition:r.expedition,reasons:[]};item.reasons=[...new Set([...item.reasons,...r.errors])];bad.set(key,item)}
+ if(validated.errors.length&&!bad.size)errors.push(...validated.errors);
+ const good=validated.groups.filter(g=>!bad.has(shipment(g[0]))),ready=rows.filter((_,i)=>validated.rows[i]&&!bad.has(shipment(validated.rows[i])));
+ return {rows:good.length?ready:[],groups:good,errors,rejected:[...bad.values()],skipped:snapshot.rows.length-rows.length};
 }
-export function applyResiSnapshot(s,snapshot,user){const plan=planResiImport(s,snapshot);if(plan.errors.length)throw Error(plan.errors[0]);let ids=[];if(plan.rows.length){ids=importPackingList(s,plan.rows,'Mini ERP / '+snapshot.snapshotId,user);for(const r of s.receipts.filter(r=>ids.includes(r.internalResiNo)))Object.assign(r,{source:'MINI_ERP',sourceSnapshot:snapshot.snapshotId})}s.integration??={};s.integration.lastResiPull=now();return ids;}
+export function applyResiSnapshot(s,snapshot,user){const plan=planResiImport(s,snapshot);if(!plan.rows.length){const bad=plan.rejected[0];if(plan.errors.length)throw Error(plan.errors[0]);if(bad)throw Error(`Resi ${bad.externalResiNo}: ${bad.reasons[0]}`)}let ids=[];if(plan.rows.length){ids=importPackingList(s,plan.rows,'Mini ERP / '+snapshot.snapshotId,user);for(const r of s.receipts.filter(r=>ids.includes(r.internalResiNo)))Object.assign(r,{source:'MINI_ERP',sourceSnapshot:snapshot.snapshotId})}s.integration??={};s.integration.lastResiPull=now();return ids;}
 export function applyMokaStock(s,snapshot){
  if(!Number.isFinite(Date.parse(snapshot?.fetchedAt))||!Array.isArray(snapshot.rows)||!s.stores.some(st=>st.storeId===snapshot.storeId))throw Error('Hanya stok cabang yang dipetakan dapat diterapkan. Stok fisik DC tetap berasal dari transaksi WMS.');
  if(Date.parse(s.integration?.mokaSnapshots?.[snapshot.storeId]?.at||'')>Date.parse(snapshot.fetchedAt))throw Error('Snapshot ini lebih lama dari saldo Moka terakhir. Tarik ulang data.');
