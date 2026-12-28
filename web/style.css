@@ -268,3 +268,5 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .koli-row{cursor:pointer}
 .koli-row:hover td{background:#f3f6fc}
 .receiving-page .koli-open{font-weight:700;color:#2563eb;text-decoration:underline;text-underline-offset:3px}
+.receiving-page .scan-section{padding-top:16px}
+.receiving-page .work-control+.notice,.receiving-page .panel>.notice{margin-top:16px}
