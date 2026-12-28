@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Columns3,Undo2} from 'lucide-react';
+import {Check,Columns3,Undo2} from 'lucide-react';
 import {Button,Table,Modal,Badge,num} from '../ui.jsx';
 import {receiveKoli,undoReceiveKoli} from '../lib/phase1.js';
 import {findItem} from '../lib/data.js';
@@ -21,7 +21,7 @@ export default function IntakeKoliTable({s,act,user,receiptId,kolis,ready}){
   {id:'lines',header:{label:'Line SKU',type:'number'},cell:k=>k.expectedItems.length},
   {id:'qty',header:{label:'Qty daftar isi resi',type:'number'},cell:pieces},
   {id:'status',header:'Status',cell:k=>k.arrivedAt?<Badge status="APPROVED">Diterima</Badge>:<Badge status="DRAFT">Menunggu</Badge>},
-  {id:'action',header:'Aksi',fixed:true,cell:k=>k.arrivedAt?<Button variant="secondary" icon={Undo2} disabled={!ready} onClick={()=>undo(k)}>Batalkan</Button>:<Button variant="ghost" disabled={!ready} onClick={()=>receive(k)}>Terima koli</Button>}
+  {id:'action',header:'Aksi',fixed:true,cell:k=>k.arrivedAt?<Button variant="secondary" icon={Undo2} disabled={!ready} onClick={()=>undo(k)}>Batalkan</Button>:<Button icon={Check} disabled={!ready} onClick={()=>receive(k)}>Terima koli</Button>}
  ];
  const visible=columns.filter(c=>c.fixed||!hidden.includes(c.id)),name=c=>typeof c.header==='string'?c.header:c.header.label;
  return <>
