@@ -6,12 +6,22 @@ import {scanItem,closeKoli,receiptLines,putaway,pickItem,shortPick,packItem,canc
 import {checkingQueue,cartNumber,requireFillableCart,readyPutawayCarts,activeCheckingCart,openCheckingCart} from './carts.js';
 import {startWork,requireWork,recordWork,finishWork,stopWork} from './productivity.js';
 export const packingColumns=['vendorName','shippingDate','externalResiNo','expedition','totalKoli','vendorKoliNo','poNumber','sku','qty','hpp/item'];
+// Tanggal pada file resi ditulis DD-MM-YYYY (boleh juga DD/MM/YYYY); disimpan sebagai YYYY-MM-DD.
+// YYYY-MM-DD tetap diterima untuk file lama dan Mini ERP; angka 5 digit adalah sel tanggal Excel (.xlsx).
+export function parseShippingDate(value){
+ let v=String(value??'').trim(),m;
+ if(/^[4-6]\d{4}$/.test(v))v=new Date(Date.UTC(1899,11,30)+Number(v)*86400000).toISOString().slice(0,10);
+ if(m=v.match(/^(\d{1,2})([-/])(\d{1,2})\2(\d{4})$/))v=`${m[4]}-${m[3].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||Number.isNaN(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)return null;
+ return v;
+}
+export const formatShippingDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.split('-').reverse().join('-'):iso||'';
 export function validatePackingList(s,input){
  const rows=input.map((r,i)=>({...Object.fromEntries(packingColumns.map(k=>[k,String(r[k]??'').trim()])),_row:r._row||i+2,errors:[]})),groups=new Map(),seen=new Set();
  if(!rows.length||rows.length>50000)return {rows,errors:['File harus berisi 1–50.000 baris'],groups:[]};
  for(const r of rows){try{const cost=parseItemCost(r['hpp/item']);r['hpp/item']=cost?.hppPerItem??null;r.itemCost=cost}catch(e){r.errors.push(e.message)}r.externalResiNo=norm(r.externalResiNo);r.vendorKoliNo=norm(r.vendorKoliNo);r.sku=norm(r.sku);r.poNumber=r.poNumber||r.externalResiNo;
   for(const key of ['vendorName','externalResiNo','expedition','vendorKoliNo'])if(!r[key])r.errors.push(`${key} wajib diisi`);
-  if(r.shippingDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.shippingDate)||Number.isNaN(Date.parse(r.shippingDate))||new Date(r.shippingDate).toISOString().slice(0,10)!==r.shippingDate))r.errors.push('shippingDate harus tanggal YYYY-MM-DD yang valid');
+  if(r.shippingDate){const date=parseShippingDate(r.shippingDate);if(date)r.shippingDate=date;else r.errors.push('shippingDate harus tanggal DD-MM-YYYY yang valid')}
   try{r.qty=qty(r.qty);if(!r.qty)throw Error();}catch{r.errors.push('qty harus bilangan bulat positif')}
   try{r.totalKoli=qty(r.totalKoli);if(r.totalKoli<1||r.totalKoli>2000)throw Error();}catch{r.errors.push('totalKoli harus 1–2.000')}
   if(!findItem(s,r.sku)?.active)r.errors.push('SKU belum ada / tidak aktif di Master SKU');
@@ -52,6 +62,23 @@ export function checkKoliItem(s,id,sku,po,amount,condition,user,value){
  if(activeCheckingCart(s,user)?.cartNo!==cartNo)throw Error('Nomor kereta berubah. Pilih kembali kereta sebelum scan SKU');
  requireWork(s,'CHECKING',id,user);const row=scanItem(s,id,sku,po,amount,condition,cartNo);
  k.checkingCartNo=cartNo;recordWork(s,'CHECKING',id,user,{qty:qty(amount),lineKeys:[`${row.sku}|${row.poNumber}`]});
+}
+// Isi manual: qty adalah total fisik satu baris (baik atau rusak), sehingga salah ketik bisa dikoreksi selama koli belum ditutup.
+export function setKoliCheckQty(s,id,sku,po,value,kind,user,cartValue){
+ const cartNo=cartNumber(cartValue||activeCheckingCart(s,user)?.cartNo),k=s.kolis.find(k=>k.koliNo===id);requireFillableCart(s,cartNo);
+ if(activeCheckingCart(s,user)?.cartNo!==cartNo)throw Error('Nomor kereta berubah. Pilih kembali kereta sebelum mengisi qty');
+ requireWork(s,'CHECKING',id,user);if(!k||!['PENDING','CHECKING'].includes(k.status))throw Error('Koli sudah ditutup');
+ const target=qty(value),sum=list=>list.reduce((n,r)=>n+r.qtyScanned,0),match=r=>r.sku===norm(sku)&&r.poNumber===po&&(kind==='GOOD')===(r.condition==='GOOD');
+ const rows=k.scannedItems.filter(match),mine=rows.filter(r=>(r.cartNo||'')===cartNo),others=sum(rows)-sum(mine);
+ if(target<others)throw Error(`${others} pcs sudah tercatat di kereta lain; qty tidak bisa lebih kecil`);
+ let delta=target-sum(rows);const key=`${norm(sku)}|${po}`;
+ if(delta>0){scanItem(s,id,sku,po,delta,kind==='GOOD'?'GOOD':'DAMAGED',cartNo);recordWork(s,'CHECKING',id,user,{qty:delta,lineKeys:[key]})}
+ else if(delta<0){
+  let cut=-delta;for(const r of [...mine].reverse()){const n=Math.min(cut,r.qtyScanned);r.qtyScanned-=n;cut-=n}
+  k.scannedItems=k.scannedItems.filter(r=>r.qtyScanned>0);
+  let credit=-delta;for(const e of [...(s.workEvents||[])].reverse()){if(!credit)break;if(e.process!=='CHECKING'||e.reference!==id||!e.lineKeys.includes(key))continue;const n=Math.min(credit,e.qty);e.qty-=n;credit-=n}
+ }
+ k.checkingCartNo=cartNo;
 }
 export function finishKoliCheck(s,id,reasons,user){requireWork(s,'CHECKING',id,user);closeKoli(s,id,reasons,user);recordWork(s,'CHECKING',id,user,{qty:0,lineKeys:receiptLines(s.kolis.find(k=>k.koliNo===id)).map(l=>`${l.sku}|${l.poNumber}`)});finishWork(s,'CHECKING',id)}
 export function putawayItem(s,f,user){requireWork(s,'PUTAWAY','STAGING',user);putaway(s,f,user);recordWork(s,'PUTAWAY','STAGING',user,{qty:qty(f.qty),lineKeys:[`${norm(f.sku)}|${norm(f.from)}|${norm(f.to)}`]})}

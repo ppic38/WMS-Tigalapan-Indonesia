@@ -22,7 +22,7 @@ html=renderToString(<Receiving {...props}/>);
 assert(html.includes('Nomor kereta'));assert(html.includes('Gunakan kereta'));assert(!html.includes('Packing list / kiriman'));assert(!html.includes('aria-label="SKU pengecekan koli"'));
 beginKoliCart(s,ids[1],'KRT-01',user);checkKoliItem(s,ids[1],s.items[0].sku,'',2,'GOOD',user,'KRT-01');
 html=renderToString(<Receiving {...props}/>);
-assert(html.includes('aria-label="SKU pengecekan koli"'));assert(html.includes('Close kereta'));assert(html.includes('Hasil scan per kereta'));assert(html.includes('Filter Nomor kereta'));assert(html.includes('Filter Kereta'));
+assert(html.includes('aria-label="SKU pengecekan koli"'));assert(html.includes(`aria-label="Qty baik ${s.items[0].sku}"`));assert(html.includes('Close kereta'));assert(html.includes('Hasil scan per kereta'));assert(html.includes('Filter Nomor kereta'));
 finishKoliCheck(s,ids[1],{},user);
 html=renderToString(<Checking {...props}/>);assert(!html.includes('KOLI-SECOND'));assert(html.includes('KOLI-FIRST'));
 closeCheckingCart(s,'KRT-01',user);html=renderToString(<Putaway {...props}/>);assert(html.includes('KRT-01'));assert(html.includes('Kereta asal'));assert(html.includes('Filter Nomor kereta'));

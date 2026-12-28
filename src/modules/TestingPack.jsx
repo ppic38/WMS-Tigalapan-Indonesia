@@ -4,6 +4,7 @@ import {Panel,Button,Modal,Table,Notice,Product,num,Field,Select} from '../ui.js
 import {download,csv,printLabels} from '../lib/files.js';
 import {findItem} from '../lib/data.js';
 import {generateTestingResi} from '../lib/testing-data.js';
+import {formatShippingDate} from '../lib/phase1.js';
 const scenarios={cycle:'Siklus normal',mixed:'SKU sama di beberapa koli',reserve:'Reserve & pembagian qty'};
 export default function TestingPack({s,act}){
  const [open,setOpen]=useState(false),[scenario,setScenario]=useState('cycle'),[selected,setSelected]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),lock=useRef(false);
@@ -11,7 +12,7 @@ export default function TestingPack({s,act}){
  const packs=s.testing.resiDownloads||[],pack=packs.find(p=>p.id===selected)||packs.at(-1),rows=pack?.rows||s.testing.packingRows,planned=s.testing.planned,total=rows.reduce((n,r)=>n+r.qty,0),koliCount=new Set(rows.map(r=>r.vendorKoliNo)).size,imported=s.receipts.some(r=>r.externalResiNo===rows[0].externalResiNo&&r.expedition===rows[0].expedition);
  async function generate(kind){
   if(lock.current)return;lock.current=true;setBusy(true);setError('');
-  try{let generated;const next=await act(d=>{generated=generateTestingResi(d,kind)});if(next&&generated){setSelected(generated.id);download(generated.filename,csv(generated.rows))}}
+  try{let generated;const next=await act(d=>{generated=generateTestingResi(d,kind)});if(next&&generated){setSelected(generated.id);download(generated.filename,csv(generated.rows.map(r=>({...r,shippingDate:formatShippingDate(r.shippingDate)}))))}}
   catch(e){setError(e.message||'Unduhan belum berhasil. Coba lagi.')}finally{lock.current=false;setBusy(false)}
  }
  const codes=kind=>kind==='koli'?[...new Set(rows.map(r=>r.vendorKoliNo))].map(code=>{const contents=rows.filter(r=>r.vendorKoliNo===code);return {code,label:`Koli vendor uji · ${contents.length} line · ${contents.reduce((n,r)=>n+r.qty,0)} pcs`}}):kind==='kereta'?(s.cartMasters||[]).map(c=>({code:c.cartNo,label:`Kereta uji · kapasitas ${c.capacity} pcs`})):kind==='sku'?[...new Set(rows.map(r=>r.sku))].map(sku=>({code:sku,label:findItem(s,sku)?.itemName||sku})):planned.flatMap(p=>[{code:p.locationCode,label:`Utama · ${p.sku}`},...(p.reserveLocations||[]).map(code=>({code,label:`Reserve · ${p.sku}`}))]);

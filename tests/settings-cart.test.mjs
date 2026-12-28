@@ -2,7 +2,7 @@ import {seed} from './mapped-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyMutation,migrateState,physical} from '../src/lib/data.js';
-import {canAccess,effectiveMenus,requireMenu,saveAppUser,saveRole,saveSystemSettings,menuCatalog} from '../src/lib/access.js';
+import {canAccess,effectiveMenus,requireMenu,saveAppUser,deleteAppUser,saveRole,saveSystemSettings,menuCatalog} from '../src/lib/access.js';
 import {readyPutawayCarts,closeCheckingCart} from '../src/lib/carts.js';
 import {importPackingList,receiveKoli,confirmKoliIntake,beginKoliCart,checkKoliItem,finishKoliCheck,startCartPutaway,selectCartItem,putawayFromCart} from '../src/lib/phase1.js';
 import {startWork,stopWork,activeWork,productivity} from '../src/lib/productivity.js';
@@ -88,4 +88,12 @@ test('Photo decoder rejects invalid files and ambiguous labels and falls back wh
   globalThis.ZXing={BrowserMultiFormatReader:class{async decodeFromImageElement(){return {getText:()=> 'SKU-01'}}reset(){resets++}}};
   assert.equal(await decodeBarcodeImage({}),'SKU-01');assert.equal(resets,1);
  }finally{globalThis.BarcodeDetector=native;globalThis.ZXing=zxing}
+});
+test('Hapus user ditolak untuk akun yang sedang dipakai, user tak dikenal, dan aktor tanpa akses; berhasil untuk user lain',()=>{
+ const s=seed();
+ reject(s,d=>deleteAppUser(d,admin,admin),/sedang dipakai/);
+ reject(s,d=>deleteAppUser(d,'NO',admin),/tidak ditemukan/);
+ reject(s,d=>deleteAppUser(d,admin,inbound),/akses/);
+ const next=applyMutation(s,d=>deleteAppUser(d,inbound,admin));
+ assert(!next.appUsers.some(u=>u.id===inbound));assert(next.appUsers.some(u=>u.id===admin));assert(s.appUsers.some(u=>u.id===inbound));
 });

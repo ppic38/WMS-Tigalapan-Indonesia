@@ -1,12 +1,12 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {LayoutDashboard,ArrowDownToLine,Boxes,Package,ClipboardList,Truck,ClipboardCheck,RotateCcw,ShieldCheck,Database,Activity,RefreshCw,ChevronDown,ChevronRight,Warehouse,ScanLine,Settings} from 'lucide-react';
+import {LayoutDashboard,ArrowDownToLine,Boxes,Package,ClipboardList,Truck,ClipboardCheck,RotateCcw,ShieldCheck,Database,Activity,RefreshCw,ChevronDown,ChevronUp,ChevronRight,Warehouse,ScanLine,Settings} from 'lucide-react';
 
 export const navigation=[
- {id:'overview',label:'Overview',items:[['dashboard','Ringkasan gudang',LayoutDashboard],['inventory','Persediaan',Boxes]]},
- {id:'operasional',label:'Operasional',items:[['receiving','Receiving',ArrowDownToLine],['putaway','Putaway',Package],['allocation','Alokasi cabang',ClipboardList],['picking','Batch picking',ScanLine],['packing','Packing',Package],['shipping','Shipping',Truck]]},
- {id:'kontrol',label:'Kontrol gudang',items:[['location-control','Location control',Warehouse],['opname','Stock opname',ClipboardCheck],['returns','Retur barang',RotateCcw],['approvals','Persetujuan',ShieldCheck]]},
- {id:'pengelolaan',label:'Pengelolaan',items:[['master','Master data',Database],['workforce','Tim & operator',Warehouse],['reports','Laporan',Activity],['sync','Integrasi & sinkronisasi',RefreshCw]]},
- {id:'pengaturan',label:'Pengaturan',settings:true,items:[['settings-users','User Management',Database],['settings-roles','Role Management',ShieldCheck],['settings-system','Pengaturan Sistem',Settings]]}
+ {id:'overview',label:'Overview',icon:LayoutDashboard,items:[['dashboard','Ringkasan gudang',LayoutDashboard],['inventory','Persediaan',Boxes]]},
+ {id:'operasional',label:'Operasional',icon:Truck,items:[['receiving','Receiving',ArrowDownToLine],['putaway','Putaway',Package],['allocation','Alokasi cabang',ClipboardList],['picking','Batch picking',ScanLine],['packing','Packing',Package],['shipping','Shipping',Truck]]},
+ {id:'kontrol',label:'Kontrol gudang',icon:ClipboardCheck,items:[['location-control','Location control',Warehouse],['opname','Stock opname',ClipboardCheck],['returns','Retur barang',RotateCcw],['approvals','Persetujuan',ShieldCheck]]},
+ {id:'pengelolaan',label:'Pengelolaan',icon:Database,items:[['master','Master data',Database],['workforce','Tim & operator',Warehouse],['reports','Laporan',Activity],['sync','Integrasi & sinkronisasi',RefreshCw]]},
+ {id:'pengaturan',label:'Pengaturan',icon:Settings,settings:true,items:[['settings-users','User Management',Database],['settings-roles','Role Management',ShieldCheck],['settings-system','Pengaturan Sistem',Settings]]}
 ];
 export function readNavigationPreferences(storage){
  try{const v=JSON.parse(storage?.getItem('wms38-navigation')||'{}');return {sidebarCollapsed:v?.sidebarCollapsed===true,groups:Object.fromEntries(navigation.map(g=>[g.id,v?.groups?.[g.id]===true]))}}catch{return {sidebarCollapsed:false,groups:{}}}
@@ -28,11 +28,11 @@ export function useSidebarState(){
  const toggleGroup=useCallback(id=>setPreferences(p=>({...p,groups:{...p.groups,[id]:!p.groups[id]}})),[]);
  function toggle(){if(compact)setMobileOpen(v=>!v);else setPreferences(p=>({...p,sidebarCollapsed:!p.sidebarCollapsed}))}
  function hide(){if(compact)setMobileOpen(false);else{setPreferences(p=>({...p,sidebarCollapsed:true}));toggleRef.current?.focus()}}
- return {preferences,compact,mobileOpen,setMobileOpen,sidebarRef,toggleRef,toggleGroup,toggle,hide,visible:compact?mobileOpen:!preferences.sidebarCollapsed};
+ return {preferences,compact,mobileOpen,setMobileOpen,sidebarRef,toggleRef,toggleGroup,toggle,hide,visible:compact?mobileOpen:true,expanded:compact?mobileOpen:!preferences.sidebarCollapsed};
 }
 export function NavigationGroups({allowed,active,collapsed={},onToggle,pendingReceiving=0,pendingApprovals=0}){
  return <nav aria-label="Bagian menu gudang">{navigation.map(g=>{const items=g.items.filter(([id])=>allowed.includes(id));if(!items.length)return null;const open=!collapsed[g.id],current=items.some(([id])=>id===active),control=g.settings?'settings-submenu':`navigation-${g.id}`;
-  return <section className="nav-group" key={g.id}><button type="button" className={`nav-section-toggle ${current?'contains-active':''}`} aria-expanded={open} aria-controls={control} onClick={()=>onToggle(g.id)}>{g.settings&&<Settings size={17}/>}<span>{g.label}</span>{open?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button>
-  <div id={control} className="nav-section-items" hidden={!open}>{items.map(([id,label,Icon])=><a href={`#${id}`} key={id} aria-current={active===id?'page':undefined} className={`nav-item ${g.settings?'settings-submenu-item ':''}${active===id?'active':''}`}><Icon size={19}/><span>{label}</span>{id==='approvals'&&pendingApprovals>0&&<b>{pendingApprovals}</b>}{id==='receiving'&&pendingReceiving>0&&<b>{pendingReceiving}</b>}</a>)}</div></section>;
+  return <section className="nav-group" key={g.id}><button type="button" className={`nav-section-toggle ${current?'contains-active':''}`} aria-expanded={open} aria-controls={control} onClick={()=>onToggle(g.id)} data-label={g.label}><g.icon size={19}/><span>{g.label}</span>{open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+  <div id={control} className="nav-section-items" hidden={!open} data-label={g.label}>{items.map(([id,label,Icon])=><a href={`#${id}`} key={id} aria-current={active===id?'page':undefined} className={`nav-item ${g.settings?'settings-submenu-item ':''}${active===id?'active':''}`}><Icon size={19}/><span>{label}</span>{id==='approvals'&&pendingApprovals>0&&<b className="badge-warn">{pendingApprovals}</b>}{id==='receiving'&&pendingReceiving>0&&<b>{pendingReceiving}</b>}</a>)}</div></section>;
  })}</nav>;
 }

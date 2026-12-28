@@ -34,6 +34,14 @@ export function saveAppUser(s,f,actor){
  const value={id:old?.id||newId(),name,username,email,workerId:f.workerId,roleId:f.roleId,active:f.active!==false,menuOverrides:f.roleId==='ADMIN'?{}:overrides};
  if(old)Object.assign(old,value);else s.appUsers.push(value);log(s,actor,'Simpan user',username);return value.id;
 }
+export function deleteAppUser(s,id,actor){
+ requireMenu(s,actor,'settings-users');const index=s.appUsers.findIndex(u=>u.id===id);
+ if(index<0)throw Error('User tidak ditemukan');const user=s.appUsers[index];
+ if(id===actor)throw Error('User yang sedang dipakai tidak dapat dihapus');
+ if(user.roleId==='ADMIN'&&user.active&&!s.appUsers.some(u=>u.id!==id&&u.roleId==='ADMIN'&&u.active))throw Error('Minimal satu Administrator aktif harus dipertahankan');
+ if(s.workSessions.some(w=>w.userId===user.workerId&&w.status==='RUNNING'))throw Error('Jeda pekerjaan user sebelum menghapus');
+ s.appUsers.splice(index,1);log(s,actor,'Hapus user',user.username);
+}
 export function saveRole(s,f,actor){
  requireMenu(s,actor,'settings-roles');const old=f.id?s.roles.find(r=>r.id===f.id):null,name=String(f.name||'').trim();
  if(f.id&&!old)throw Error('Role tidak ditemukan');if(!name)throw Error('Nama role wajib diisi');
