@@ -261,3 +261,10 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .receiving-page .intake-section.history{margin-top:28px;padding-top:28px;border-top:2px dashed #c7d5f2}
 .receiving-page .intake-section.history::before{background:#0d1424}
 .receiving-page .intake-empty .empty{padding-top:28px;padding-bottom:28px}
+.column-picker{position:relative;display:flex;justify-content:flex-end;padding:0 20px 10px}
+.column-picker-menu{position:absolute;right:20px;top:100%;z-index:20;display:grid;gap:4px;min-width:210px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 28px #0d142426}
+.column-picker-menu label{display:flex;align-items:center;gap:10px;padding:6px 8px;font-size:14px;cursor:pointer}
+.column-picker-menu input{width:16px;height:16px;accent-color:#2563eb}
+.koli-row{cursor:pointer}
+.koli-row:hover td{background:#f3f6fc}
+.receiving-page .koli-open{font-weight:700;color:#2563eb;text-decoration:underline;text-underline-offset:3px}

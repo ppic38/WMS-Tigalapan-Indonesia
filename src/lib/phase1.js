@@ -49,6 +49,15 @@ export function receiveKoli(s,receiptId,code,user){
  const candidates=s.kolis.filter(k=>k.internalResiNo===receiptId&&(k.koliNo===norm(code)||k.vendorKoliNo===norm(code)));if(candidates.length!==1)throw Error('Kode koli tidak cocok atau ambigu untuk kiriman ini');const k=candidates[0];if(k.arrivedAt)throw Error('Koli ini sudah diterima; scan ganda tidak menambah jumlah');
  k.arrivedAt=now();k.arrivedBy=user;r.status='RECEIVING_KOLI';r.receivedAt??=k.arrivedAt;recordWork(s,'RECEIVING',receiptId,user,{qty:1,unit:'koli',lineKeys:k.expectedItems.map(l=>`${k.koliNo}|${l.sku}|${l.poNumber}`)});return k.koliNo;
 }
+// Membatalkan salah pencet "Terima koli"; hanya sebelum penerimaan resi dikonfirmasi.
+export function undoReceiveKoli(s,receiptId,code,user){
+ const r=s.receipts.find(r=>r.internalResiNo===receiptId);if(!r||r.intakeConfirmedAt)throw Error('Penerimaan sudah dikonfirmasi; koli tidak bisa dibatalkan');requireWork(s,'RECEIVING',receiptId,user);
+ const k=s.kolis.find(k=>k.internalResiNo===receiptId&&k.koliNo===norm(code));if(!k?.arrivedAt)throw Error('Koli ini belum diterima');
+ k.arrivedAt=null;delete k.arrivedBy;
+ const events=s.workEvents||[],index=events.findLastIndex(e=>e.process==='RECEIVING'&&e.reference===receiptId&&e.lineKeys.some(key=>key.startsWith(k.koliNo+'|')));if(index>=0)events.splice(index,1);
+ if(!s.kolis.some(x=>x.internalResiNo===receiptId&&x.arrivedAt)){r.status='AWAITING_KOLI';r.receivedAt=null}
+ return k.koliNo;
+}
 export function confirmKoliIntake(s,receiptId,user){
  const r=s.receipts.find(r=>r.internalResiNo===receiptId),ks=s.kolis.filter(k=>k.internalResiNo===receiptId);if(!r||r.intakeConfirmedAt)throw Error('Penerimaan koli sudah dikonfirmasi');requireWork(s,'RECEIVING',receiptId,user);
  if(!ks.length||ks.length!==r.expectedKoli||ks.some(k=>!k.arrivedAt))throw Error('Terima seluruh koli sesuai resi sebelum melanjutkan pengecekan isi');r.intakeConfirmedAt=now();r.intakeConfirmedBy=user;r.status='READY_TO_CHECK';enqueue(s,'MINI_ERP','KOLI_INTAKE',{reference:receiptId,externalResiNo:r.externalResiNo,expedition:r.expedition,totalKoli:r.expectedKoli,receivedKoli:ks.length,kolis:ks.map(k=>({koliNo:k.koliNo,vendorKoliNo:k.vendorKoliNo,arrivedAt:k.arrivedAt}))});finishWork(s,'RECEIVING',receiptId);
