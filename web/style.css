@@ -389,3 +389,14 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .load-summary{display:grid;gap:6px;margin:14px 0}
 .load-summary div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #e2e8f4;padding-bottom:6px}
 .load-summary dd{margin:0;font-weight:700}
+
+.manual-steps{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;padding:20px}
+.manual-steps>.field{flex:1;min-width:300px;margin:0}
+.manual-store{display:flex;gap:10px}
+.manual-store select{flex:1}
+.manual-step{display:flex;flex-direction:column;gap:8px}
+.manual-step>span{font-size:13px;font-weight:600;color:#5f7090}
+.manual-upload{display:inline-flex;align-items:center;gap:8px;cursor:pointer;position:relative}
+.manual-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.manual-upload.disabled{opacity:.45;pointer-events:none}
+.cell-sub{display:block;margin-top:2px;color:#71809a;font-size:12px}

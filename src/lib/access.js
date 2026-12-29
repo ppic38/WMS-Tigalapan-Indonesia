@@ -3,7 +3,7 @@ export const menuCatalog=[['dashboard','Ringkasan gudang'],['inventory','Persedi
 const allMenus=menuCatalog.map(([id])=>id);
 export function initializeSettings(s){
  s.roles??=[{id:'ADMIN',name:'Administrator',active:true,menus:[...allMenus],approvalRole:'SPV'},
-  {id:'INBOUND',name:'Operator Inbound',active:true,menus:['dashboard','inventory','surat-jalan','receiving','putaway','reports'],approvalRole:'OPERATOR'},
+  {id:'INBOUND',name:'Operator Inbound',active:true,menus:['dashboard','inventory','surat-jalan','receiving','putaway','allocation','reports'],approvalRole:'OPERATOR'},
   {id:'OUTBOUND',name:'Operator Outbound',active:true,menus:['dashboard','inventory','picking','packing','shipping','reports'],approvalRole:'OPERATOR'},
   {id:'SPV',name:'Supervisor',active:true,menus:allMenus.filter(id=>!id.startsWith('settings-')&&id!=='sync'),approvalRole:'SPV'},
   {id:'MANAGER',name:'Manager',active:true,menus:allMenus.filter(id=>!id.startsWith('settings-')),approvalRole:'MANAGER'}];
@@ -11,9 +11,15 @@ export function initializeSettings(s){
  s.systemSettings??={companyName:'Tigalapan Indonesia',warehouseName:'Gudang Tigalapan',landingPage:'dashboard',tablePageSize:15};
  // Surat jalan dulu bagian dari Receiving: sekali saja, ikutkan untuk yang sudah punya akses Receiving.
  if(!s.suratJalanMenu){for(const r of s.roles)if(r.menus.includes('receiving')&&!r.menus.includes('surat-jalan'))r.menus.push('surat-jalan');for(const u of s.appUsers){const o=u.menuOverrides?.receiving;if(typeof o==='boolean')u.menuOverrides['surat-jalan']=o}s.suratJalanMenu=true}
- s.settingsAudit??=[];s.settingsVersion=1;return s;
+ s.settingsAudit??=[];s.settingsVersion=1;grantInboundAllocation(s);return s;
 }
 export const canonicalMenu=id=>id==='activity'?'reports':id;
+// Tim Inbound ikut membuat alokasi cabang; data lama diberi akses sekali saja.
+function grantInboundAllocation(s){
+ if(s.inboundAllocation)return;
+ const role=s.roles.find(r=>r.id==='INBOUND');if(role&&!role.menus.includes('allocation'))role.menus.push('allocation');
+ s.inboundAllocation=true;
+}
 export function effectiveMenus(s,id){
  const u=s.appUsers?.find(u=>u.id===id&&u.active),r=s.roles?.find(r=>r.id===u?.roleId&&r.active);
  if(!u||!r)return [];if(r.id==='ADMIN')return [...allMenus];
