@@ -281,3 +281,4 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .evidence-upload.disabled{opacity:.6;pointer-events:none}
 .found-form{display:grid;gap:12px}
 .attachment-view video{width:100%;max-height:65vh;background:#000}
+.receiving-page .cell-sub{display:block;margin-top:2px;color:#71809a;font-size:12px}
