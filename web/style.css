@@ -417,3 +417,14 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .cart-select{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .cart-select .field{flex:1;min-width:240px;margin:0}
 .scan-section .cart-select{margin-bottom:16px}
+
+.cart-select.with-scan{display:grid;grid-template-columns:1fr;gap:12px}
+.cart-select.with-scan>.btn{justify-self:end;min-width:200px}
+.cart-scan{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.cart-scan .scan-input{flex:1 1 280px;margin:0}
+.cart-scan .scan-actions,.operation-shell .cart-scan .scan-actions{margin:0;display:flex;align-items:stretch}
+.cart-scan>.error-text{flex-basis:100%;margin:0}
+.picking-page .modal-body .form-grid{margin-bottom:18px}
+.picking-page .modal-body .batch-options{gap:12px;margin-bottom:20px;max-height:22vh}
+.picking-page .modal-body .filter-table{border:1px solid #e2e8f4;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.picking-page .modal-body .filter-table .table-wrap{max-height:32vh}

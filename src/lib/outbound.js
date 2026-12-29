@@ -22,7 +22,7 @@ export function scanPickingCart(s,value,user,capacity){
  if(run&&(run.ownerId!==user||run.status!=='OPEN'))throw Error('Kereta sedang digunakan operator lain atau menunggu packing');
  let master=s.cartMasters.find(c=>c.cartNo===cartNo);
  const limit=capacity!==undefined?positive(capacity,'Kapasitas kereta'):master?.capacity;
- if(!limit)throw Error('Kereta belum terdaftar. Isi kapasitas kereta dalam pcs.');
+ if(!limit)throw Error('Kereta belum terdaftar. Tambahkan di Master data, tab Kereta.');
  if(run&&run.capacity!==limit)throw Error('Kapasitas tidak dapat diubah saat kereta digunakan');
  if(run)return run.id;
  if(!master){master={cartNo,capacity:limit};s.cartMasters.push(master)}else master.capacity=limit;
