@@ -42,3 +42,12 @@ test('cabang tanpa dokumen bisa dihapus, yang punya dokumen ditolak',async()=>{
  const used=s.stores[0].storeId;s.allocations.push({lines:[{storeId:used}]});
  assert.throws(()=>deleteStore(s,used),/tidak bisa dihapus/);
 });
+
+test('tambah item per item digabung dan dibatasi stok',async()=>{
+ const {addSoqLine}=await import('../src/lib/manual-allocation.js');
+ const s=state(),item=s.items.find(i=>available(s,i.sku)>5),stock=available(s,item.sku);
+ let lines=addSoqLine(s,[],item.sku,2);lines=addSoqLine(s,lines,item.sku,3);
+ assert.equal(lines.length,1);assert.equal(lines[0].qty,5);assert.equal(lines[0].soq,5);
+ assert.throws(()=>addSoqLine(s,lines,item.sku,stock),/Stok tersedia/);
+ assert.throws(()=>addSoqLine(s,lines,item.sku,0),/lebih dari 0/);
+});

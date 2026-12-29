@@ -37,6 +37,18 @@ export function parseSoq(matrix,s){
  return {period,lines:[...lines.values()].map(l=>{const stock=l.error?0:available(s,l.sku);return {...l,stock,qty:Math.min(l.soq,stock)}})};
 }
 
+// Tambah satu item dari popup; item yang sudah ada di daftar dijumlahkan.
+export function addSoqLine(s,lines,sku,qty){
+ const item=findItem(s,sku),n=Number(qty);
+ if(!item)throw Error('Pilih item');
+ if(!item.active)throw Error(`${item.sku}: item tidak aktif di Master data`);
+ if(!Number.isSafeInteger(n)||n<=0)throw Error('Jumlah harus bilangan bulat lebih dari 0');
+ const found=lines.find(l=>l.sku===item.sku&&!l.error),stock=available(s,item.sku),total=(Number(found?.qty)||0)+n;
+ if(total>stock)throw Error(`Stok tersedia ${stock} pcs${found?`, sudah ada ${Number(found.qty)||0} pcs di daftar`:''}`);
+ if(found)return lines.map(l=>l===found?{...l,qty:total,soq:Math.max(l.soq,total),stock}:l);
+ return [...lines,{id:item.sku,sku:item.sku,itemName:item.itemName,category:item.category||'',soq:n,qty:n,ket:'TAMBAHAN',stock,error:''}];
+}
+
 export function saveManualAllocation(s,{storeId,period,lines,filename},user){
  const store=s.stores.find(st=>st.storeId===storeId&&st.active&&!st.isDC);
  if(!store)throw Error('Pilih cabang tujuan');

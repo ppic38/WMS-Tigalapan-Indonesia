@@ -409,3 +409,6 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 @media print{.filter-table .table-wrap{max-height:none;overflow:visible}}
 .allocation-page .text-button{color:#2563eb}
 .allocation-page .manual-step>span,.allocation-page .field>span{color:#5f7090}
+.manual-add{margin-top:16px}
+.add-item-options{border:1px solid #e2e8f4;border-radius:10px;margin:8px 0 14px;max-height:220px}
+.add-item-picked{margin:0 0 12px;font-size:13px}
