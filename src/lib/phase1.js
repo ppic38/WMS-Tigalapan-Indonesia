@@ -1,7 +1,7 @@
 import {parseItemCost} from './item-costs.js';
 import {shipPackingOrder} from './outbound.js';
 import {locationDistance,assignNewSkuLocation} from './locations.js';
-import {qty,norm,findItem,docNo,newId,now,pickedAt,enqueue} from './data.js';
+import {qty,norm,findItem,docNo,newId,now,pickedAt,enqueue,resolveSku} from './data.js';
 import {scanItem,closeKoli,receiptLines,putaway,pickItem,shortPick,packItem,cancelPick,seal,ship} from './actions.js';
 import {checkingQueue,cartNumber,requireFillableCart,readyPutawayCarts,activeCheckingCart,openCheckingCart} from './carts.js';
 import {startWork,requireWork,recordWork,finishWork,stopWork} from './productivity.js';
@@ -19,7 +19,7 @@ export const formatShippingDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.spl
 export function validatePackingList(s,input){
  const rows=input.map((r,i)=>({...Object.fromEntries(packingColumns.map(k=>[k,String(r[k]??'').trim()])),mrpNo:String(r.mrpNo??'').trim(),_row:r._row||i+2,errors:[]})),groups=new Map(),seen=new Set();
  if(!rows.length||rows.length>50000)return {rows,errors:['File harus berisi 1–50.000 baris'],groups:[]};
- for(const r of rows){try{const cost=parseItemCost(r['hpp/item']);r['hpp/item']=cost?.hppPerItem??null;r.itemCost=cost}catch(e){r.errors.push(e.message)}r.externalResiNo=norm(r.externalResiNo);r.vendorKoliNo=norm(r.vendorKoliNo);r.sku=norm(r.sku);r.poNumber=r.poNumber||r.externalResiNo;
+ for(const r of rows){try{const cost=parseItemCost(r['hpp/item']);r['hpp/item']=cost?.hppPerItem??null;r.itemCost=cost}catch(e){r.errors.push(e.message)}r.externalResiNo=norm(r.externalResiNo);r.vendorKoliNo=norm(r.vendorKoliNo);r.sku=resolveSku(s,r.sku);r.poNumber=r.poNumber||r.externalResiNo;
   for(const key of ['vendorName','externalResiNo','expedition','vendorKoliNo'])if(!r[key])r.errors.push(`${key} wajib diisi`);
   if(r.shippingDate){const date=parseShippingDate(r.shippingDate);if(date)r.shippingDate=date;else r.errors.push('shippingDate harus tanggal DD-MM-YYYY yang valid')}
   try{r.qty=qty(r.qty);if(!r.qty)throw Error();}catch{r.errors.push('qty harus bilangan bulat positif')}
@@ -117,7 +117,7 @@ export function startCartPutaway(s,value,user){
  if(!run){run={id:newId(),cartNo,status:'ACTIVE',userId:user,createdAt:now()};s.cartRuns.push(run)}return run.id;
 }
 export function selectCartItem(s,cartNo,code){
- const item=readyPutawayCarts(s).find(c=>c.cartNo===cartNo)?.items.find(r=>r.sku===norm(code));
+ const item=readyPutawayCarts(s).find(c=>c.cartNo===cartNo)?.items.find(r=>r.sku===resolveSku(s,code));
  if(!item)throw Error('SKU tidak ditemukan atau sudah habis di kereta ini');
  return {...item,from:item.locationCode,expectedQty:item.qty,requestId:newId()};
 }

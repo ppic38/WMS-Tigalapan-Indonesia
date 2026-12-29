@@ -3,7 +3,7 @@ import {prepareTestingState} from './testing-data.js';
 import {initializeSettings} from './access.js';
 import {initializeLocations} from './locations.js';
 export function newId(){if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=[...b].map(v=>v.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;}
-export const SKU_RE=/^[A-C]\d{2}-\d{3}[A-C]\d(\d{2})?$/;
+export const SKU_RE=/^[A-C]\d{2}-\d{3}[A-C]\d{1,4}$/;
 export const LOCATION_RE=/^[A-Z]\d{2}-\d-\d{2}$/;
 export const norm=s=>String(s||'').trim().toUpperCase();
 export const now=()=>new Date().toISOString();
@@ -37,6 +37,13 @@ export function migrateState(s){
  s.phase1Version=1;return initializeLocations(migrateCartLifecycle(initializeSettings(s)));
 }
 export const findItem=(s,sku)=>s.items.find(v=>v.sku===norm(sku));
+// Ukuran ditulis dua angka mengikuti Item Library: A36-106B3 dan A36-106B03 adalah barang yang sama.
+export function resolveSku(s,value){
+ const sku=norm(value),m=sku.match(/^([A-C]\d{2}-\d{3}[A-C])(\d|\d{3})$/);
+ if(!m||s.items.some(i=>i.sku===sku))return sku;
+ const long=m[1]+'0'+m[2];
+ return s.stockInit||s.items.some(i=>i.sku===long)?long:sku;
+}
 export function qty(n){const v=Number(n);if(n==null||String(n).trim()===''||!Number.isSafeInteger(v)||v<0)throw Error('Jumlah harus bilangan bulat 0 atau lebih');return v}
 export function pickedAt(s,sku,location){return s.picks.filter(p=>!['SHIPPED','CANCELLED'].includes(p.status)).flatMap(p=>p.lines).filter(l=>l.sku===sku).flatMap(l=>l.sources).filter(x=>x.location===location).reduce((n,x)=>n+x.qty-(x.shippedQty||0),0)}
 export function physical(s,sku){return s.stock.filter(r=>r.sku===sku&&/^[A-P]/.test(r.locationCode)).reduce((a,r)=>a+r.qty,0)}
@@ -49,7 +56,26 @@ let dbPromise;
 function openDB(){return dbPromise??=new Promise((resolve,reject)=>{const r=indexedDB.open('wms38-device-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>{dbPromise=null;reject(r.error)}})}
 export async function readState(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),os=tx.objectStore('state'),r=os.get('main');let result;r.onsuccess=()=>{const prepared=prepareTestingState(r.result,seed),needsMigration=prepared!==r.result||!prepared.phase1Version||!prepared.settingsVersion||!prepared.cartLifecycleVersion||!prepared.resiVersion||!prepared.locationVersion;result=migrateState(prepared);if(needsMigration)os.put(result,'main')};tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Pembacaan data dibatalkan'))})}
 // Kembali ke data awal. Revisi dinaikkan agar tab lain ikut memakai data baru.
-export async function resetDeviceData(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),os=tx.objectStore('state'),r=os.get('main');r.onsuccess=()=>{const fresh=migrateState(prepareTestingState(undefined,seed));fresh.revision=(r.result?.revision||0)+1;os.put(fresh,'main')};tx.oncomplete=()=>{try{const bc=new BroadcastChannel('wms38');bc.postMessage('updated');bc.close()}catch{}resolve()};tx.onabort=tx.onerror=()=>reject(tx.error||Error('Reset data dibatalkan'))})}
+export const resetDeviceData=()=>replaceDeviceData(keepMasterData);
+// Isi halaman Master data dipertahankan saat reset; transaksi kembali kosong.
+const MASTER_KEYS=['items','stores','codeMaster','locations','demand','classification','oh','od','safety','uploads','stockInit'];
+export function keepMasterData(fresh,old){
+ if(!old?.items)return fresh;
+ for(const key of MASTER_KEYS)if(old[key]!==undefined)fresh[key]=structuredClone(old[key]);
+ const known=new Set(fresh.items.map(i=>i.sku));
+ if(fresh.stockInit){
+  // Stok kembali ke saat pertama dimuat.
+  fresh.stock=structuredClone(fresh.stockInit.stock??old.stock.filter(r=>/^[A-P]/.test(r.locationCode)));
+  fresh.receipts=[];fresh.kolis=[];
+ }else{
+  const codes=new Set(fresh.locations.map(l=>l.locationCode));
+  fresh.stock=fresh.stock.filter(r=>known.has(r.sku)&&codes.has(r.locationCode));
+  fresh.kolis=fresh.kolis.filter(k=>k.expectedItems.every(l=>known.has(l.sku)));
+  const kept=new Set(fresh.kolis.map(k=>k.internalResiNo));fresh.receipts=fresh.receipts.filter(r=>kept.has(r.internalResiNo));
+ }
+ return fresh;
+}
+export async function replaceDeviceData(fill){const db=await openDB();return new Promise((resolve,reject)=>{let failure;const tx=db.transaction('state','readwrite'),os=tx.objectStore('state'),r=os.get('main');r.onsuccess=()=>{const fresh=migrateState(prepareTestingState(undefined,seed));try{fill?.(fresh,r.result);fresh.revision=(r.result?.revision||0)+1;os.put(fresh,'main')}catch(e){failure=e;tx.abort()}};tx.oncomplete=()=>{try{const bc=new BroadcastChannel('wms38');bc.postMessage('updated');bc.close()}catch{}resolve()};tx.onabort=tx.onerror=()=>reject(failure||tx.error||Error('Perubahan data dibatalkan'))})}
 export function applyMutation(state,fn){const result=migrateState(structuredClone(state));const outcome=fn(result);if(outcome&&typeof outcome.then==='function')throw Error('Transaksi stok harus diselesaikan secara atomik');result.revision=(state.revision||0)+1;result.lastSaved=now();return result}
 export function latestState(current,incoming){return !current||(incoming.revision||0)>=(current.revision||0)?incoming:current}
 export async function transact(fn){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),os=tx.objectStore('state');let result,failure;const r=os.get('main');r.onsuccess=()=>{try{result=applyMutation(prepareTestingState(r.result,seed),fn);os.put(result,'main')}catch(e){failure=e;tx.abort()}};tx.oncomplete=()=>{try{const bc=new BroadcastChannel('wms38');bc.postMessage('updated');bc.close()}catch{}resolve(result)};tx.onabort=tx.onerror=()=>reject(failure||tx.error||Error('Penyimpanan dibatalkan; tidak ada perubahan stok'))})}

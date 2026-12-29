@@ -1,7 +1,9 @@
 import React,{useState} from 'react';
 import {Download,Boxes,Columns3,Search,X} from 'lucide-react';
 import {Button,PageHead,Panel,Table,Select,Badge,num,Stat,sizeLabel} from '../ui.jsx';
-import {available,reserved,physical,findItem} from '../lib/data.js';
+import {findItem} from '../lib/data.js';
+import {effectiveMenus} from '../lib/access.js';
+import LoadStock from '../LoadStock.jsx';
 import {download,csv} from '../lib/files.js';
 
 const STORAGE='wms-inventory-hidden-columns';
@@ -22,14 +24,17 @@ function ItemSearch({options,value,onChange}){
  </div>;
 }
 
-export default function Inventory({s}){
+export default function Inventory({s,accountId,user,notify}){
+ const canLoad=Boolean(accountId)&&[...effectiveMenus(s,accountId)].includes('master');
  const [tab,setTab]=useState('sku'),[search,setSearch]=useState(''),[zone,setZone]=useState('ALL'),[hidden,setHidden]=useState(loadHidden),[picker,setPicker]=useState(false);
  const toggle=id=>setHidden(current=>{const next=current.includes(id)?current.filter(v=>v!==id):[...current,id];try{localStorage.setItem(STORAGE,JSON.stringify(next))}catch{}return next});
  const category=i=>(i&&(s.codeMaster?.category?.[i.category]||i.category))||'—';
  const itemName=i=>i?.itemName?`${i.itemName}${i.size!=null&&i.size!==''?` / ${sizeLabel(i.size)}`:''}`:'—';
- const stockBy=new Map();
- for(const r of s.stock){const z=r.locationCode[0];let v=stockBy.get(r.sku);if(!v)stockBy.set(r.sku,v={staging:0,held:0});if(z==='S')v.staging+=r.qty;if(z==='Q'||z==='R')v.held+=r.qty}
- const rows=s.items.map(i=>({i,sku:i.sku,category:category(i),name:itemName(i),physical:physical(s,i.sku),reserved:reserved(s,i.sku),available:available(s,i.sku),staging:stockBy.get(i.sku)?.staging||0,held:stockBy.get(i.sku)?.held||0}));
+ // Dijumlah sekali jalan: master bisa berisi ribuan SKU.
+ const stockBy=new Map(),bucket=sku=>{let v=stockBy.get(sku);if(!v)stockBy.set(sku,v={physical:0,reserved:0,staging:0,held:0});return v};
+ for(const r of s.stock){const z=r.locationCode[0],v=bucket(r.sku);if(/[A-P]/.test(z))v.physical+=r.qty;if(z==='S')v.staging+=r.qty;if(z==='Q'||z==='R')v.held+=r.qty}
+ for(const a of s.allocations)if(['CONFIRMED','PENDING_SPV','PENDING_MANAGER'].includes(a.status))for(const l of a.lines)bucket(l.sku).reserved+=l.allocatedQty-(l.shippedQty||0);
+ const rows=s.items.map(i=>({i,sku:i.sku,category:category(i),name:itemName(i),physical:stockBy.get(i.sku)?.physical||0,reserved:stockBy.get(i.sku)?.reserved||0,available:Math.max(0,(stockBy.get(i.sku)?.physical||0)-(stockBy.get(i.sku)?.reserved||0)),staging:stockBy.get(i.sku)?.staging||0,held:stockBy.get(i.sku)?.held||0}));
  const words=search.toLowerCase().split(/\s+/).filter(Boolean),match=text=>words.every(w=>text.includes(w));
  const text=(sku,i,extra='')=>`${sku} ${itemName(i)} ${category(i)} ${extra}`.toLowerCase();
  const items=rows.filter(r=>match(text(r.sku,r.i)));
@@ -53,7 +58,7 @@ export default function Inventory({s}){
  const visible=columns.filter(c=>c.fixed||!hidden.includes(c.id)),data=tab==='sku'?items:locations,label=c=>typeof c.header==='string'?c.header:c.header.label;
  const exportStock=()=>download('persediaan.csv',csv(tab==='sku'?items.map(r=>({kategori:r.category,namaItem:r.name,sku:r.sku,physicalGeneral:r.physical,reserved:r.reserved,availableDC:r.available})):locations.map(r=>({locationCode:r.locationCode,kategori:r.category,namaItem:r.name,sku:r.sku,qty:r.qty}))));
  return <div className="receiving-page inventory-page">
-  <PageHead title="Persediaan gudang" description="Lihat stok DC dan stok per lokasi, termasuk stok yang direservasi."><Button icon={Download} variant="secondary" onClick={exportStock}>Ekspor stok</Button></PageHead>
+  <PageHead title="Persediaan gudang" description="Lihat stok DC dan stok per lokasi, termasuk stok yang direservasi.">{canLoad&&<LoadStock user={user} notify={notify}/>}<Button icon={Download} variant="secondary" onClick={exportStock}>Ekspor stok</Button></PageHead>
   <div className="stats three"><Stat label="Stok tersedia" icon={Boxes} value={totals.available} accent/><Stat label="Reservasi alokasi" icon={Boxes} value={totals.reserved}/><Stat label="Staging, karantina & retur" icon={Boxes} value={totals.blocked}/></div>
   <div className="tabs">{[['sku','Stok DC'],['location','Stok per lokasi']].map(([id,name])=><button type="button" key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{name}</button>)}</div>
   <Panel>

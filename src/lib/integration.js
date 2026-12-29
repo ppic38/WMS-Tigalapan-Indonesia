@@ -1,5 +1,5 @@
 import {parseItemCost} from './item-costs.js';
-import {norm,now,qty,newId,SKU_RE} from './data.js';
+import {norm,now,qty,newId,SKU_RE,resolveSku} from './data.js';
 import {importPackingList,validatePackingList} from './phase1.js';
 import {validateLocationMapping} from './locations.js';
 
@@ -14,14 +14,17 @@ import {validateLocationMapping} from './locations.js';
 // > Impor & riwayat) dan BUKAN perlu-review-manual (supaya SKU baru langsung siap dipakai saat
 // resi yang membutuhkannya diproses, tidak perlu 2 langkah manual terpisah tiap kali).
 function skuFieldsFromSku(sku){
- const m=sku.match(/^([A-C])(\d{2})-(\d{3})([A-C])(\d)(\d{2})?$/);
- return m?{brand:m[1],category:m[2],color:m[3],sleeve:m[4],size:m[5],note:m[6]||''}:null;
+ const m=sku.match(/^([A-C])(\d{2})-(\d{3})([A-C])(\d{1,4})$/);
+ if(!m)return null;
+ // Ukuran dua angka: nama item dari sumbernya sudah memuat ukuran, jadi tidak ditempel lagi.
+ const digits=m[5],long=digits.length%2===0;
+ return {brand:m[1],category:m[2],color:m[3],sleeve:m[4],...(long?{}:{size:digits[0]}),note:digits.slice(long?2:1)};
 }
 export function planMasterSkuSync(s,snapshot){
  if(!snapshot||!Array.isArray(snapshot.rows)||!snapshot.snapshotId)throw Error('Snapshot Master SKU Mini ERP tidak valid.');
  const added=[],updated=[],invalid=[],seen=new Set();
  for(const r of snapshot.rows){
-  const sku=norm(r.sku);
+  const sku=resolveSku(s,r.sku);
   if(!sku||seen.has(sku))continue;seen.add(sku);
   const itemName=String(r.itemName||'').trim();
   if(!SKU_RE.test(sku)){invalid.push({sku,itemName,reason:'Format SKU tidak dikenali WMS'});continue}
@@ -29,7 +32,7 @@ export function planMasterSkuSync(s,snapshot){
   const fields=skuFieldsFromSku(sku);
   const existing=s.items.find(i=>i.sku===sku);
   if(!existing)added.push({sku,itemName,fields});
-  else if(existing.itemName!==itemName)updated.push({sku,itemName,previousItemName:existing.itemName,fields});
+  else if(existing.source!=='LIBRARY'&&existing.itemName!==itemName)updated.push({sku,itemName,previousItemName:existing.itemName,fields});
  }
  return {added,updated,invalid,totalIncoming:snapshot.rows.length};
 }
@@ -48,6 +51,7 @@ export function applyMasterSkuSync(s,snapshot,user){
 }
 export function planResiImport(s,snapshot){
  if(!snapshot||!Array.isArray(snapshot.rows)||!snapshot.snapshotId)throw Error('Snapshot Mini ERP tidak valid.');
+ snapshot={...snapshot,rows:snapshot.rows.map(r=>({...r,sku:resolveSku(s,r.sku)}))};
  const exists=new Set(s.receipts.map(r=>JSON.stringify([norm(r.expedition),norm(r.externalResiNo)])));
  const errors=[];
  for(const receipt of s.receipts){const incoming=snapshot.rows.filter(r=>norm(r.expedition)===norm(receipt.expedition)&&norm(r.externalResiNo)===norm(receipt.externalResiNo));if(!incoming.length)continue;
