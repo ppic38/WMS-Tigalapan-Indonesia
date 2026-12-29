@@ -407,3 +407,5 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .modal-body .filter-table .table-wrap{max-height:50vh}
 .filter-table .table-wrap thead th{position:sticky;top:0;z-index:3;white-space:nowrap}
 @media print{.filter-table .table-wrap{max-height:none;overflow:visible}}
+.allocation-page .text-button{color:#2563eb}
+.allocation-page .manual-step>span,.allocation-page .field>span{color:#5f7090}
