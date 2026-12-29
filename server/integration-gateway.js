@@ -1,5 +1,5 @@
 // Credentials and endpoint names are supplied only by the server administrator.
-const columns=['externalResiNo','vendorName','shippingDate','expedition','totalKoli','vendorKoliNo','poNumber','sku','qty','hpp/item'];
+const columns=['externalResiNo','vendorName','shippingDate','expedition','totalKoli','vendorKoliNo','poNumber','sku','qty','hpp/item','mrpNo'];
 const events={MINI_ERP:['RECEIVING','KOLI_INTAKE','PUTAWAY','SHIPPING'],MOKA:['RECEIPT_ITEM_COSTS','PUTAWAY','STOCK_ADJUSTMENT','RETURN_SELLABLE','TRANSFER_STOCK']};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const configured=env=>({enabled:env.WMS_INTEGRATION_ENABLED==='true',miniErp:!!(env.SUPABASE_URL&&env.SUPABASE_ANON_KEY&&env.SUPABASE_SERVER_KEY&&env.MINI_ERP_RESI_RPC),masterSku:!!(env.SUPABASE_URL&&env.SUPABASE_ANON_KEY&&env.SUPABASE_SERVER_KEY&&env.MINI_ERP_MASTER_SKU_RPC),outbox:!!(env.SUPABASE_URL&&env.SUPABASE_ANON_KEY&&env.SUPABASE_SERVER_KEY&&env.WMS_OUTBOX_RPC),moka:!!(env.MOKA_ACCESS_TOKEN&&env.MOKA_OUTLET_MAP)});

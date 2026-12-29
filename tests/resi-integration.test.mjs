@@ -81,3 +81,12 @@ test('Resi bermasalah tidak menahan resi lain; penarikan otomatis melaporkannya'
  assert.equal((await pullResi({s:state,act,user:'TEST',api})).imported,0);
  assert.equal(await pullResi({s,act,user:'TEST',api:async()=>({enabled:false})}),null);
 });
+
+test('No MRP dari Mini ERP tersimpan per koli, termasuk pada resi yang sudah masuk',async()=>{
+ const s=seed(),row=mrpNo=>({externalResiNo:'MRP-1',vendorName:'V',shippingDate:'2026-12-20',expedition:'E',totalKoli:1,vendorKoliNo:'7',poNumber:'MRP-1',sku:s.items[0].sku,qty:2,mrpNo});
+ let state=applyMutation(s,d=>applyResiSnapshot(d,{snapshotId:'lama',rows:[row('')]},'TEST'));
+ const koli=()=>state.kolis.find(k=>k.internalResiNo===state.receipts[0].internalResiNo);assert.equal(koli().mrpNo,'');
+ const act=async fn=>state=applyMutation(state,fn),api=async path=>path==='status'?{enabled:true,miniErp:true}:{snapshotId:'baru',rows:[row('W47')]};
+ const result=await pullResi({s:state,act,user:'TEST',api});
+ assert.equal(koli().mrpNo,'W47');assert.equal(result.imported,0);assert.deepEqual(result.errors,[]);
+});

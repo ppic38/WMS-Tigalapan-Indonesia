@@ -16,6 +16,7 @@ export default function IntakeKoliTable({s,act,user,receiptId,kolis,ready}){
  const undo=k=>{if(window.confirm(`Batalkan penerimaan koli ${k.vendorKoliNo}?`))act(d=>undoReceiveKoli(d,receiptId,k.koliNo,user),'Penerimaan koli dibatalkan')};
  const columns=[
   {id:'vendor',header:'Koli vendor',fixed:true,cell:k=><button type="button" className="text-button koli-open" title="Lihat isi koli" onClick={()=>setDetail(k)}>{k.vendorKoliNo}</button>},
+  {id:'mrp',header:'No MRP',cell:k=>k.mrpNo||'—'},
   {id:'label',header:'Label WMS',cell:k=><span className="mono">{k.koliNo}</span>},
   {id:'position',header:'Urutan',cell:k=>k.position},
   {id:'lines',header:{label:'Line SKU',type:'number'},cell:k=>k.expectedItems.length},
@@ -30,7 +31,7 @@ export default function IntakeKoliTable({s,act,user,receiptId,kolis,ready}){
    {picker&&<div className="column-picker-menu" role="group" aria-label="Tampilkan kolom">{columns.filter(c=>!c.fixed).map(c=><label key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={()=>toggle(c.id)}/><span>{name(c)}</span></label>)}</div>}
   </div>
   <Table key={receiptId} mobileColumns={visible.map((_,i)=>i)} headers={visible.map(c=>c.header)}>{kolis.map(k=><tr key={k.koliNo} className="koli-row" onClick={e=>{if(!e.target.closest('button'))setDetail(k)}}>{visible.map(c=><td key={c.id}>{c.cell(k)}</td>)}</tr>)}</Table>
-  {detail&&<Modal wide title={`Isi koli ${detail.vendorKoliNo}`} subtitle={`${detail.koliNo} · ${detail.expectedItems.length} SKU · ${num(pieces(detail))} pcs`} onClose={()=>setDetail(null)}>
+  {detail&&<Modal wide title={`Isi koli ${detail.vendorKoliNo}`} subtitle={`${detail.mrpNo?'MRP '+detail.mrpNo+' · ':''}${detail.koliNo} · ${detail.expectedItems.length} SKU · ${num(pieces(detail))} pcs`} onClose={()=>setDetail(null)}>
    <Table headers={['SKU','Nama item','PO / referensi',{label:'Qty',type:'number'}]}>{detail.expectedItems.map(l=><tr key={l.sku+l.poNumber}><td className="mono strong">{l.sku}</td><td>{findItem(s,l.sku)?.itemName||'—'}</td><td>{l.poNumber}</td><td>{num(l.qtyExpected)}</td></tr>)}</Table>
   </Modal>}
  </>;

@@ -64,7 +64,14 @@ export function planResiImport(s,snapshot){
  const good=validated.groups.filter(g=>!bad.has(shipment(g[0]))),ready=rows.filter((_,i)=>validated.rows[i]&&!bad.has(shipment(validated.rows[i])));
  return {rows:good.length?ready:[],groups:good,errors,rejected:[...bad.values()],skipped:snapshot.rows.length-rows.length};
 }
-export function applyResiSnapshot(s,snapshot,user){const plan=planResiImport(s,snapshot);if(!plan.rows.length){const bad=plan.rejected[0];if(plan.errors.length)throw Error(plan.errors[0]);if(bad)throw Error(`Resi ${bad.externalResiNo}: ${bad.reasons[0]}`)}let ids=[];if(plan.rows.length){ids=importPackingList(s,plan.rows,'Mini ERP / '+snapshot.snapshotId,user);for(const r of s.receipts.filter(r=>ids.includes(r.internalResiNo)))Object.assign(r,{source:'MINI_ERP',sourceSnapshot:snapshot.snapshotId})}s.integration??={};s.integration.lastResiPull=now();return ids;}
+// No MRP hanya keterangan: diisi juga pada resi yang sudah masuk, tanpa dianggap perubahan isi.
+export function mrpUpdates(s,snapshot){
+ const key=(expedition,resi,koli)=>JSON.stringify([norm(expedition),norm(resi),norm(koli)]),source=new Map(),receipts=new Map(s.receipts.map(r=>[r.internalResiNo,r]));
+ for(const r of snapshot.rows){const mrp=String(r.mrpNo??'').trim();if(!mrp)continue;const id=key(r.expedition,r.externalResiNo,r.vendorKoliNo);source.set(id,(source.get(id)||new Set()).add(mrp))}
+ return s.kolis.flatMap(k=>{const r=receipts.get(k.internalResiNo),found=r&&source.get(key(r.expedition,r.externalResiNo,k.vendorKoliNo)),mrpNo=found&&[...found].join(', ');return mrpNo&&mrpNo!==k.mrpNo?[{koliNo:k.koliNo,mrpNo}]:[]});
+}
+export function applyMrpNumbers(s,snapshot){const updates=new Map(mrpUpdates(s,snapshot).map(u=>[u.koliNo,u.mrpNo]));for(const k of s.kolis)if(updates.has(k.koliNo))k.mrpNo=updates.get(k.koliNo);return updates.size}
+export function applyResiSnapshot(s,snapshot,user){const plan=planResiImport(s,snapshot);if(!plan.rows.length){const bad=plan.rejected[0];if(plan.errors.length)throw Error(plan.errors[0]);if(bad)throw Error(`Resi ${bad.externalResiNo}: ${bad.reasons[0]}`)}let ids=[];if(plan.rows.length){ids=importPackingList(s,plan.rows,'Mini ERP / '+snapshot.snapshotId,user);for(const r of s.receipts.filter(r=>ids.includes(r.internalResiNo)))Object.assign(r,{source:'MINI_ERP',sourceSnapshot:snapshot.snapshotId})}applyMrpNumbers(s,snapshot);s.integration??={};s.integration.lastResiPull=now();return ids;}
 export function applyMokaStock(s,snapshot){
  if(!Number.isFinite(Date.parse(snapshot?.fetchedAt))||!Array.isArray(snapshot.rows)||!s.stores.some(st=>st.storeId===snapshot.storeId))throw Error('Hanya stok cabang yang dipetakan dapat diterapkan. Stok fisik DC tetap berasal dari transaksi WMS.');
  if(Date.parse(s.integration?.mokaSnapshots?.[snapshot.storeId]?.at||'')>Date.parse(snapshot.fetchedAt))throw Error('Snapshot ini lebih lama dari saldo Moka terakhir. Tarik ulang data.');

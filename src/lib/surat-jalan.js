@@ -36,7 +36,7 @@ export function parseSuratJalan(matrix,items){
   else lines.set(id,{vendorKoliNo,sku,qty:mergeable?count:amount,value:hpp===null?null:hpp*count,raw:cost,mergeable,_row:matrix[index].excelRow||index+1});
  }
  const list=[...lines.values()],totalKoli=new Set(list.map(l=>key(l.vendorKoliNo))).size;
- const rows=list.map(l=>({vendorName,shippingDate:info('Tanggal Kirim'),externalResiNo,expedition,totalKoli,vendorKoliNo:l.vendorKoliNo,poNumber:info('No MRP'),sku:l.sku,qty:l.qty,
+ const rows=list.map(l=>({vendorName,shippingDate:info('Tanggal Kirim'),externalResiNo,expedition,totalKoli,vendorKoliNo:l.vendorKoliNo,poNumber:info('No MRP'),mrpNo:info('No MRP'),sku:l.sku,qty:l.qty,
   'hpp/item':!l.mergeable?l.raw:l.value===null||!l.qty?'':String(Math.round(l.value/l.qty*100)/100),_row:l._row}));
  rows.rejectSkipped=rejectSkipped;
  return rows;

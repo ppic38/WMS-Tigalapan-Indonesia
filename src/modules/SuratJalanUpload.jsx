@@ -77,9 +77,9 @@ export default function SuratJalanUpload({s,act,notify,user,onImported}){
  </Panel>;
 }
 
-export function AttachmentButton({attachment,notify}){
+export function AttachmentButton({attachment,notify,label='Lihat lampiran'}){
  const [blob,setBlob]=useState(null),url=useObjectURL(blob);
  const show=async()=>{try{const file=await readAttachment(attachment.id);if(!file)throw Error('Lampiran tidak ada di perangkat ini.');setBlob(file)}catch(e){notify(e.message,'error')}};
- return <><Button variant="ghost" icon={Paperclip} onClick={show}>Lihat lampiran</Button>
-  {url&&<Modal wide title={attachment.name} onClose={()=>setBlob(null)}><div className="form-pad attachment-view">{attachment.type.startsWith('image/')?<img src={url} alt={attachment.name}/>:<iframe src={url} title={attachment.name}/>}<a href={url} download={attachment.name}>Unduh lampiran</a></div></Modal>}</>;
+ return <><Button variant="ghost" icon={Paperclip} onClick={show}>{label}</Button>
+  {url&&<Modal wide title={attachment.name} onClose={()=>setBlob(null)}><div className="form-pad attachment-view">{attachment.type.startsWith('video/')?<video src={url} controls playsInline/>:attachment.type.startsWith('image/')?<img src={url} alt={attachment.name}/>:<iframe src={url} title={attachment.name}/>}<a href={url} download={attachment.name}>Unduh lampiran</a></div></Modal>}</>;
 }

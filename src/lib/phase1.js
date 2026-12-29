@@ -17,7 +17,7 @@ export function parseShippingDate(value){
 }
 export const formatShippingDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.split('-').reverse().join('-'):iso||'';
 export function validatePackingList(s,input){
- const rows=input.map((r,i)=>({...Object.fromEntries(packingColumns.map(k=>[k,String(r[k]??'').trim()])),_row:r._row||i+2,errors:[]})),groups=new Map(),seen=new Set();
+ const rows=input.map((r,i)=>({...Object.fromEntries(packingColumns.map(k=>[k,String(r[k]??'').trim()])),mrpNo:String(r.mrpNo??'').trim(),_row:r._row||i+2,errors:[]})),groups=new Map(),seen=new Set();
  if(!rows.length||rows.length>50000)return {rows,errors:['File harus berisi 1–50.000 baris'],groups:[]};
  for(const r of rows){try{const cost=parseItemCost(r['hpp/item']);r['hpp/item']=cost?.hppPerItem??null;r.itemCost=cost}catch(e){r.errors.push(e.message)}r.externalResiNo=norm(r.externalResiNo);r.vendorKoliNo=norm(r.vendorKoliNo);r.sku=norm(r.sku);r.poNumber=r.poNumber||r.externalResiNo;
   for(const key of ['vendorName','externalResiNo','expedition','vendorKoliNo'])if(!r[key])r.errors.push(`${key} wajib diisi`);
@@ -36,7 +36,7 @@ export function importPackingList(s,input,filename,user){
  const result=validatePackingList(s,input);if(result.errors.length)throw Error(result.errors[0]);const ids=[];
  for(const rows of result.groups){const f=rows[0],id=docNo(s,'RC'),createdAt=now();ids.push(id);
   s.receipts.unshift({internalResiNo:id,vendorName:f.vendorName,shippingDate:f.shippingDate,externalResiNo:f.externalResiNo,expedition:f.expedition,expectedKoli:f.totalKoli,createdAt,receivedAt:null,intakeConfirmedAt:null,status:'AWAITING_KOLI'});
-  const codes=[...new Set(rows.map(r=>r.vendorKoliNo))];for(const [index,code] of codes.entries())s.kolis.push({koliNo:docNo(s,'KL',4),vendorKoliNo:code,internalResiNo:id,position:`${index+1}/${codes.length}`,status:'PENDING',arrivedAt:null,expectedItems:rows.filter(r=>r.vendorKoliNo===code).map(r=>({sku:r.sku,poNumber:r.poNumber,qtyExpected:r.qty,hppPerItem:r.itemCost?.hppPerItem??null,hppMinor:r.itemCost?.hppMinor??null})),scannedItems:[]});
+  const codes=[...new Set(rows.map(r=>r.vendorKoliNo))];for(const [index,code] of codes.entries())s.kolis.push({koliNo:docNo(s,'KL',4),vendorKoliNo:code,internalResiNo:id,position:`${index+1}/${codes.length}`,status:'PENDING',arrivedAt:null,mrpNo:[...new Set(rows.filter(r=>r.vendorKoliNo===code&&r.mrpNo).map(r=>r.mrpNo))].join(', '),expectedItems:rows.filter(r=>r.vendorKoliNo===code).map(r=>({sku:r.sku,poNumber:r.poNumber,qtyExpected:r.qty,hppPerItem:r.itemCost?.hppPerItem??null,hppMinor:r.itemCost?.hppMinor??null})),scannedItems:[]});
   s.receiptItemCosts??=[];
   const costRows=rows.map(r=>({id:newId(),receiptId:id,externalResiNo:f.externalResiNo,expedition:f.expedition,vendorKoliNo:r.vendorKoliNo,koliNo:s.kolis.find(k=>k.internalResiNo===id&&k.vendorKoliNo===r.vendorKoliNo).koliNo,poNumber:r.poNumber,sku:r.sku,qtyDeclared:r.qty,hppPerItem:r.itemCost?.hppPerItem??null,hppMinor:r.itemCost?.hppMinor??null,currency:'IDR',capturedAt:createdAt}));
   s.receiptItemCosts.push(...costRows);
@@ -85,9 +85,26 @@ export function setKoliCheckQty(s,id,sku,po,value,kind,user,cartValue){
  else if(delta<0){
   let cut=-delta;for(const r of [...mine].reverse()){const n=Math.min(cut,r.qtyScanned);r.qtyScanned-=n;cut-=n}
   k.scannedItems=k.scannedItems.filter(r=>r.qtyScanned>0);
+  if(!k.expectedItems.some(l=>`${l.sku}|${l.poNumber}`===key)&&!k.scannedItems.some(r=>`${r.sku}|${r.poNumber}`===key))k.evidence=(k.evidence||[]).filter(e=>`${e.sku}|${e.poNumber}`!==key);
   let credit=-delta;for(const e of [...(s.workEvents||[])].reverse()){if(!credit)break;if(e.process!=='CHECKING'||e.reference!==id||!e.lineKeys.includes(key))continue;const n=Math.min(credit,e.qty);e.qty-=n;credit-=n}
  }
  k.checkingCartNo=cartNo;
+}
+// Bukti video per baris SKU; file videonya disimpan terpisah (lib/attachments.js).
+export function addKoliEvidence(s,id,sku,po,video,user){
+ requireWork(s,'CHECKING',id,user);const k=s.kolis.find(k=>k.koliNo===id);if(!k||!['PENDING','CHECKING'].includes(k.status))throw Error('Koli sudah ditutup');
+ if(!video?.id)throw Error('Video bukti belum tersimpan');
+ if(!receiptLines(k).some(l=>l.sku===norm(sku)&&l.poNumber===po))throw Error('SKU tidak ada di koli ini');
+ (k.evidence??=[]).push({...video,sku:norm(sku),poNumber:po,by:user,at:now()});
+}
+export function removeKoliEvidence(s,id,evidenceId,user){
+ requireWork(s,'CHECKING',id,user);const k=s.kolis.find(k=>k.koliNo===id);if(!k||!['PENDING','CHECKING'].includes(k.status))throw Error('Koli sudah ditutup');
+ k.evidence=(k.evidence||[]).filter(e=>e.id!==evidenceId);
+}
+export function addFoundItem(s,id,{sku,poNumber,qty:amount,condition,video},user,cartNo){
+ const k=s.kolis.find(k=>k.koliNo===id);if(!video?.id)throw Error('Unggah video bukti item temuan');
+ if(k?.expectedItems.some(l=>l.sku===norm(sku)&&l.poNumber===poNumber))throw Error('SKU ini ada di daftar koli; isi jumlahnya di tabel');
+ checkKoliItem(s,id,sku,poNumber,amount,condition,user,cartNo);addKoliEvidence(s,id,sku,poNumber,video,user);
 }
 export function finishKoliCheck(s,id,reasons,user){requireWork(s,'CHECKING',id,user);closeKoli(s,id,reasons,user);recordWork(s,'CHECKING',id,user,{qty:0,lineKeys:receiptLines(s.kolis.find(k=>k.koliNo===id)).map(l=>`${l.sku}|${l.poNumber}`)});finishWork(s,'CHECKING',id)}
 export function putawayItem(s,f,user){requireWork(s,'PUTAWAY','STAGING',user);putaway(s,f,user);recordWork(s,'PUTAWAY','STAGING',user,{qty:qty(f.qty),lineKeys:[`${norm(f.sku)}|${norm(f.from)}|${norm(f.to)}`]})}
