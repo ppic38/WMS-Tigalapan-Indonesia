@@ -4,6 +4,7 @@ import {Button,PageHead,Panel,Field,Select,Notice,num,ScanInput,Empty,sizeLabel}
 import {putawayFromCart,startCartPutaway,selectCartItem} from '../lib/phase1.js';
 import {readyPutawayCarts,cartNumber,closedCartQueue} from '../lib/carts.js';
 import WorkControl from '../WorkControl.jsx';
+import RackPicker from './RackPicker.jsx';
 import {activeWork,startWork} from '../lib/productivity.js';
 import {findItem,norm} from '../lib/data.js';
 import {activePutawayLocation,isNewSku,openRacks,locationCapacity} from '../lib/locations.js';
@@ -33,7 +34,7 @@ export default function Putaway({s,act,user}){
  {!item&&<Empty title={!cart?'Pilih kereta untuk mulai':!ready?'Lanjutkan kerja untuk memilih SKU':'Pilih atau scan SKU'} description={!cart?'Nomor kereta ada di sebelah kiri.':'Daftar SKU ada di sebelah kiri.'}/>}
  {item&&<><div className="putaway-fields">
  <Field label="Qty putaway (pcs)" hint={`Maksimal ${num(maxQty)} pcs.`}><div className="qty-max"><input id="putaway-qty" type="number" min="1" max={maxQty} step="1" value={item.qty} disabled={!ready||busy} onChange={e=>setItem({...item,qty:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('putaway-location')?.focus()}}}/><Button type="button" variant="secondary" disabled={!ready||busy} onClick={()=>setItem({...item,qty:String(maxQty)})}>Max</Button></div></Field>
- {newSku?<Field label="Rak tujuan" hint="SKU baru: rak ini menjadi lokasi utamanya."><Select value={item.rack} disabled={!ready||busy} onChange={e=>setItem({...item,rack:e.target.value})}><option value="">{racks.length?'Pilih rak':'Belum ada rak tersedia'}</option>{racks.map(r=><option key={r.code} value={r.code}>{r.code} · {r.used?`terisi ${num(r.used)} pcs`:'kosong'}{r.free!=null?` · sisa ${num(r.free)} pcs`:''}</option>)}</Select></Field>:<PutawayDestination destination={destination}/>}
+ {newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}
  </div>
  <p className="putaway-scan-label">Scan barcode rak</p>
  <div className="putaway-scan"><ScanInput key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto submitLabel={newSku&&destination?undefined:'Simpan ke lokasi'} disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation}/></div>

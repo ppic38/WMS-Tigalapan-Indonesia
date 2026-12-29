@@ -345,3 +345,23 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .putaway-scan .error-text{flex-basis:100%}
 .putaway-page .koli-card-body strong{font-size:14px}
 .koli-card-body em{white-space:nowrap;align-self:start}
+
+.toasts,.operation-shell .toasts{top:14px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:min(450px,calc(100vw - 32px));align-items:center}
+.receiving-page .phase-steps .step-badge{margin-left:auto;min-width:26px;padding:2px 8px;border-radius:7px;background:#e02424;color:#fff;font-style:normal;font-size:12.5px;font-weight:700;text-align:center}
+.rack-picker{position:relative}
+.rack-search{display:flex;align-items:center;gap:8px;border:1px solid #d6deee;border-radius:8px;padding:0 12px;background:#fff;color:#7b879f}
+.rack-search:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb22}
+.rack-search input{flex:1;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;padding:11px 0;background:transparent}
+.rack-menu{position:absolute;left:0;right:0;top:100%;margin-top:-14px;z-index:30;background:#fff;border:1px solid #d6deee;border-radius:10px;box-shadow:0 12px 32px #0d142426;overflow:hidden}
+.rack-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px;border-bottom:1px solid #e2e8f4}
+.rack-filters button{border:1px solid #d6deee;background:#fff;border-radius:7px;padding:6px 12px;font-size:12.5px;font-weight:600;color:#5f7090;cursor:pointer}
+.rack-filters button.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.rack-filters select{width:auto;padding:5px 8px;font-size:12.5px}
+.rack-filters em{margin-left:auto;font-style:normal;font-size:12px;color:#7b879f}
+.rack-options{max-height:240px;overflow:auto;padding:6px}
+.rack-options button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;border-radius:8px;padding:9px 10px;text-align:left;cursor:pointer;color:#0d1424}
+.rack-options button:hover,.rack-options button.selected{background:#edf3ff}
+.rack-options button span{color:#7b879f;font-size:12.5px}
+.rack-options p{padding:14px;text-align:center;color:#7b879f;font-size:13px}
+.putaway-page .panel.check-work{overflow:visible}
+.putaway-page .check-work .work-control{border-radius:inherit}

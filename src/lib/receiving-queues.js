@@ -8,5 +8,5 @@ export function receivingQueues(s){
  const pendingKolis=intakes.flatMap(r=>(byReceipt.get(r.internalResiNo)||[]).filter(k=>!k.arrivedAt&&['PENDING','CHECKING'].includes(k.status)));
  const confirmations=intakes.filter(r=>{const ks=byReceipt.get(r.internalResiNo)||[];return ks.length===r.expectedKoli&&ks.every(k=>k.arrivedAt)});
  const checking=checkingQueue(s);
- return {intakes,pendingKolis,confirmations,checking,count:pendingKolis.length+confirmations.length+checking.length};
+ return {intakes,pendingKolis,confirmations,checking,count:intakes.length+checking.length};
 }
