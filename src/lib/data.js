@@ -27,7 +27,10 @@ export function seed(){
 }
 export function migrateState(s){
  const before=s.phase1Version||0;
- s.receiptItemCosts??=[];s.cartMasters??=[];s.pickingCartRuns??=[];s.packingKolis??=[];
+ s.receiptItemCosts??=[];s.cartMasters??=[];
+ // Master kereta minimal 5, diisi sekali saja agar kereta yang dihapus tidak muncul lagi.
+ if(!s.cartMasterVersion){for(let n=1;s.cartMasters.length<5;n++){const cartNo='KRT-'+String(n).padStart(3,'0');if(!s.cartMasters.some(c=>c.cartNo===cartNo))s.cartMasters.push({cartNo,capacity:280})}s.cartMasterVersion=1}
+ s.pickingCartRuns??=[];s.packingKolis??=[];
  s.packingLists??=[];s.pickBatches??=[];s.workSessions??=[];s.workEvents??=[];s.cartRuns??=[];
  s.teams??=[{id:'INBOUND',name:'Tim Inbound'},{id:'OUTBOUND',name:'Tim Outbound'}];
  s.workers??=[{id:'OP-IN-01',name:'Operator Inbound 01',teamId:'INBOUND',active:true},{id:'OP-OUT-01',name:'Operator Outbound 01',teamId:'OUTBOUND',active:true}];
@@ -54,11 +57,11 @@ export function audit(s,m){s.movements.push({...m,movementId:newId(),createdAt:n
 export function enqueue(s,target,event,payload){s.queue.push({id:newId(),target,event,payload,status:'WAITING_CONFIGURATION',createdAt:now(),attempts:0})}
 let dbPromise;
 function openDB(){return dbPromise??=new Promise((resolve,reject)=>{const r=indexedDB.open('wms38-device-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>{dbPromise=null;reject(r.error)}})}
-export async function readState(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),os=tx.objectStore('state'),r=os.get('main');let result;r.onsuccess=()=>{const prepared=prepareTestingState(r.result,seed),needsMigration=prepared!==r.result||!prepared.phase1Version||!prepared.settingsVersion||!prepared.cartLifecycleVersion||!prepared.resiVersion||!prepared.inboundAllocation||!prepared.locationVersion;result=migrateState(prepared);if(needsMigration)os.put(result,'main')};tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Pembacaan data dibatalkan'))})}
+export async function readState(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),os=tx.objectStore('state'),r=os.get('main');let result;r.onsuccess=()=>{const prepared=prepareTestingState(r.result,seed),needsMigration=prepared!==r.result||!prepared.phase1Version||!prepared.settingsVersion||!prepared.cartLifecycleVersion||!prepared.resiVersion||!prepared.inboundAllocation||!prepared.cartMasterVersion||!prepared.locationVersion;result=migrateState(prepared);if(needsMigration)os.put(result,'main')};tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Pembacaan data dibatalkan'))})}
 // Kembali ke data awal. Revisi dinaikkan agar tab lain ikut memakai data baru.
 export const resetDeviceData=()=>replaceDeviceData(keepMasterData);
 // Isi halaman Master data dipertahankan saat reset; transaksi kembali kosong.
-const MASTER_KEYS=['items','stores','codeMaster','locations','demand','classification','oh','od','safety','uploads','stockInit'];
+const MASTER_KEYS=['items','stores','codeMaster','locations','demand','classification','oh','od','safety','uploads','stockInit','cartMasters','cartMasterVersion'];
 export function keepMasterData(fresh,old){
  if(!old?.items)return fresh;
  for(const key of MASTER_KEYS)if(old[key]!==undefined)fresh[key]=structuredClone(old[key]);

@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Upload,Download,Printer,Check,ArrowRight,Box,ScanLine,FileSpreadsheet,Plus} from 'lucide-react';
 import {Button,PageHead,Panel,Table,Field,Select,Modal,Notice,Product,Badge,num,ScanInput,Empty,SearchBox,sizeLabel} from '../ui.jsx';
+import CartSelect from './CartSelect.jsx';
 import {receiptLines} from '../lib/actions.js';
 import {receiveKoli,confirmKoliIntake,beginKoliCart,checkKoliItem,setKoliCheckQty,finishKoliCheck} from '../lib/phase1.js';
 import {checkingQueue,activeCheckingCart,openCheckingCart,closeCheckingCart,cartBalance} from '../lib/carts.js';
@@ -94,12 +95,12 @@ function CheckHistory({s,notify}){
  </Panel>;
 }
 export function CheckingCartControl({s,act,user}){
- const [draft,setDraft]=useState(''),[busy,setBusy]=useState(false),cart=activeCheckingCart(s,user),balance=cart?cartBalance(s,cart.cartNo):null;
+ const [busy,setBusy]=useState(false),cart=activeCheckingCart(s,user),balance=cart?cartBalance(s,cart.cartNo):null;
  const unclaimed=(s.checkingCarts||[]).filter(c=>c.status==='OPEN'&&!c.userId);
- async function open(value){setBusy(true);try{const ok=await act(d=>openCheckingCart(d,value,user),'Kereta aktif untuk pengecekan beberapa koli');if(ok)setDraft('');return ok}finally{setBusy(false)}}
+ async function open(value){setBusy(true);try{const ok=await act(d=>openCheckingCart(d,value,user),'Kereta aktif untuk pengecekan beberapa koli');return ok}finally{setBusy(false)}}
  async function close(code){setBusy(true);try{await act(d=>closeCheckingCart(d,code,user),'Kereta di-close. Kereta berisi barang tampil di Putaway; Anda dapat menggunakan kereta baru')}finally{setBusy(false)}}
  return <Panel title="Kereta pengisian" subtitle="Input sekali, gunakan untuk beberapa koli. Close kereta saat akan mengganti kereta atau menyerahkannya ke Putaway."><div className="checking-cart">
- {cart?<div className="active-cart"><Box size={24}/><div><span>Kereta aktif · Open</span><strong>{cart.cartNo}</strong><small>{balance.koliCount} koli · {balance.skuCount} SKU baik · {num(balance.qty)} pcs</small></div><Button icon={Check} disabled={busy} onClick={()=>close(cart.cartNo)}>Close kereta</Button></div>:<form className="cart-form" onSubmit={e=>{e.preventDefault();open(draft)}}><Field label="Nomor kereta" value={draft} required maxLength={40} autoComplete="off" placeholder="Contoh KRT-001" onChange={e=>setDraft(e.target.value)}/><Button type="submit" disabled={busy||!draft.trim()}>Gunakan kereta</Button></form>}
+ {cart?<div className="active-cart"><Box size={24}/><div><span>Kereta aktif · Open</span><strong>{cart.cartNo}</strong><small>{balance.koliCount} koli · {balance.skuCount} SKU baik · {num(balance.qty)} pcs</small></div><Button icon={Check} disabled={busy} onClick={()=>close(cart.cartNo)}>Close kereta</Button></div>:<CartSelect s={s} user={user} mode="checking" disabled={busy} onPick={open}/>}
  {!!unclaimed.length&&<><Notice>Kereta dari pengecekan sebelumnya tetap tersimpan. Lanjutkan pengisian atau close untuk menyerahkan ke Putaway.</Notice><Table headers={['Nomor kereta',{label:'Qty baik',type:'number'},'Status','Aksi']}>{unclaimed.map(c=><tr key={c.id}><td>{c.cartNo}</td><td>{cartBalance(s,c.cartNo).qty}</td><td>Open</td><td><Button variant="ghost" disabled={busy||!!cart} onClick={()=>open(c.cartNo)}>Lanjutkan pengisian</Button><Button variant="secondary" disabled={busy} onClick={()=>close(c.cartNo)}>Close kereta</Button></td></tr>)}</Table></>}
  </div></Panel>;
 }
