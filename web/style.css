@@ -298,3 +298,26 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .work-state{display:inline-block;padding:3px 9px;border-radius:6px;background:#e3e9f2;color:#4d5a73;font-weight:700;font-size:12px}
 .work-state.run{background:#dcf3e6;color:#137a43}
 @media(max-width:700px){.work-control.inline .work-control-main,.work-control.inline .work-control-actions{width:100%}.work-control.inline .work-control-actions>.btn{flex:1}}
+
+.koli-list{padding:14px}
+.receiving-page .koli-list .koli-search{padding:0 0 12px}
+.koli-cap{display:flex;justify-content:space-between;margin:0 4px 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7b879f}
+.koli-list .list-scroll{padding:0}
+.koli-card{display:flex;gap:11px;width:100%;text-align:left;padding:11px 12px;margin-bottom:4px;border:1px solid transparent;border-radius:10px;background:none;cursor:pointer;color:inherit;font:inherit}
+.koli-card>svg{flex:none;margin-top:2px;color:#7b879f}
+.koli-card.selected{background:#edf3ff;border-color:#bcd1fb}
+.koli-card.selected>svg{color:#2563eb}
+.koli-card:disabled{opacity:.55;cursor:not-allowed}
+.koli-card-body{flex:1;min-width:0;display:grid;gap:4px}
+.koli-card-body>span{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.koli-card-body strong{font-size:15px}
+.koli-card-body em{font-style:normal;font-size:12px;font-weight:600;color:#7b879f}
+.koli-card-body small{font-size:12.5px;color:#7b879f}
+.koli-tag{font-size:11.5px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.koli-tag.wait{background:#fff3da;color:#9a5b00}
+.koli-tag.run{background:#e6f7ed;color:#137a43}
+.koli-tag.pause{background:#ffe8d6;color:#b45309}
+.work-sub{margin-left:10px;font-size:12.5px;color:#647d92}
+.work-control.inline .work-sub{font-weight:500}
+.panel-footer.check-finish{flex-direction:column;align-items:stretch;gap:10px}
+.panel-footer.check-finish .btn{width:100%;justify-content:center;min-height:48px}
