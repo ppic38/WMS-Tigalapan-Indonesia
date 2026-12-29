@@ -56,6 +56,16 @@ export function saveManualAllocation(s,{storeId,period,lines,filename},user){
  return id;
 }
 
+// Cabang yang sudah punya dokumen dipertahankan agar riwayatnya tetap terbaca.
+export function deleteStore(s,storeId){
+ const store=s.stores.find(st=>st.storeId===storeId);
+ if(!store)throw Error('Cabang tidak ditemukan');
+ const used=s.allocations.some(a=>a.lines.some(l=>l.storeId===storeId))||s.picks.some(p=>p.storeId===storeId)||(s.orders||[]).some(o=>o.storeId===storeId);
+ if(used)throw Error(`${store.storeName} sudah punya dokumen alokasi atau pengiriman, tidak bisa dihapus`);
+ s.stores=s.stores.filter(st=>st!==store);
+ for(const map of [s.demand,s.classification,s.oh,s.od,s.safety])for(const k of Object.keys(map||{}))if(k.startsWith(storeId+'_'))delete map[k];
+}
+
 export function addStore(s,name){
  const storeName=String(name||'').trim();
  if(!storeName)throw Error('Nama cabang wajib diisi');

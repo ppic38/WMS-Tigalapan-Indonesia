@@ -34,3 +34,11 @@ test('Operator Inbound boleh membuka Alokasi cabang',async()=>{
  const old=state();delete old.inboundAllocation;const role=old.roles.find(r=>r.id==='INBOUND');role.menus=role.menus.filter(m=>m!=='allocation');
  initializeSettings(old);assert.ok(old.roles.find(r=>r.id==='INBOUND').menus.includes('allocation'));
 });
+
+test('cabang tanpa dokumen bisa dihapus, yang punya dokumen ditolak',async()=>{
+ const {deleteStore}=await import('../src/lib/manual-allocation.js');
+ const s=state(),id=addStore(s,'Cabang Hapus');s.demand[`${id}_X`]={dad:1};
+ deleteStore(s,id);assert.ok(!s.stores.some(st=>st.storeId===id));assert.equal(s.demand[`${id}_X`],undefined);
+ const used=s.stores[0].storeId;s.allocations.push({lines:[{storeId:used}]});
+ assert.throws(()=>deleteStore(s,used),/tidak bisa dihapus/);
+});

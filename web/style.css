@@ -400,3 +400,4 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .manual-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .manual-upload.disabled{opacity:.45;pointer-events:none}
 .cell-sub{display:block;margin-top:2px;color:#71809a;font-size:12px}
+.btn.row-delete{color:#d63a3a!important}
