@@ -401,3 +401,9 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .manual-upload.disabled{opacity:.45;pointer-events:none}
 .cell-sub{display:block;margin-top:2px;color:#71809a;font-size:12px}
 .btn.row-delete{color:#d63a3a!important}
+
+/* Semua tabel (komponen Table) bisa digulir; judul kolom tetap terlihat. Berlaku juga untuk tabel baru. */
+.filter-table .table-wrap{max-height:62vh;overflow:auto;overscroll-behavior-x:contain}
+.modal-body .filter-table .table-wrap{max-height:50vh}
+.filter-table .table-wrap thead th{position:sticky;top:0;z-index:3;white-space:nowrap}
+@media print{.filter-table .table-wrap{max-height:none;overflow:visible}}
