@@ -94,6 +94,18 @@ export function validatePutawayLocation(s,sku,code,amount){
  if(loc.blocked)throw Error('Lokasi ditandai penuh sementara. Pilih reserve atau hubungi tim kontrol gudang.');
  if(loc.free!=null&&amount>loc.free)throw Error(`Kapasitas lokasi tidak mencukupi; sisa ${loc.free} pcs. Ubah qty atau gunakan reserve.`);
 }
+// SKU baru (belum punya lokasi sama sekali) boleh ditempatkan operator pada rak mana pun dari Master lokasi.
+export const isNewSku=item=>Boolean(item)&&!item.primaryLocation&&!(item.reserveLocations||[]).length;
+export const openRacks=s=>s.locations.filter(isStorageLocation).map(l=>locationCapacity(s,l.locationCode)).filter(l=>!l.blocked&&l.free!==0).sort((a,b)=>Number(a.used>0)-Number(b.used>0)||a.code.localeCompare(b.code));
+export function assignNewSkuLocation(s,sku,code,actor){
+ const item=s.items.find(i=>i.sku===norm(sku));
+ if(!isNewSku(item))return;
+ const loc=locationCapacity(s,norm(code));
+ if(!loc.valid)throw Error('Pilih rak penyimpanan aktif dari daftar Master lokasi');
+ if(loc.blocked)throw Error('Rak ditandai penuh sementara. Pilih rak lain.');
+ const before=mappingValue(item);item.primaryLocation=loc.code;
+ record(s,'Mapping SKU dari Putaway',item.sku,before,mappingValue(item),actor);
+}
 export function locationAssignments(s,code){
  return s.items.flatMap(i=>[...(i.primaryLocation===code?[{item:i,kind:'Utama'}]:[]),...((i.reserveLocations||[]).includes(code)?[{item:i,kind:'Reserve'}]:[])]);
 }

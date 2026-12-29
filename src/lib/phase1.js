@@ -1,6 +1,6 @@
 import {parseItemCost} from './item-costs.js';
 import {shipPackingOrder} from './outbound.js';
-import {locationDistance} from './locations.js';
+import {locationDistance,assignNewSkuLocation} from './locations.js';
 import {qty,norm,findItem,docNo,newId,now,pickedAt,enqueue} from './data.js';
 import {scanItem,closeKoli,receiptLines,putaway,pickItem,shortPick,packItem,cancelPick,seal,ship} from './actions.js';
 import {checkingQueue,cartNumber,requireFillableCart,readyPutawayCarts,activeCheckingCart,openCheckingCart} from './carts.js';
@@ -131,7 +131,7 @@ export function putawayFromCart(s,f,user){
  const item=selectCartItem(s,cartNo,f.sku);
  if(item.qty!==Number(f.expectedQty))throw Error('Isi kereta berubah. Scan ulang SKU untuk memuat qty terbaru');
  if(norm(f.from)!==item.locationCode)throw Error('Lokasi asal tidak sesuai isi kereta');
- putawayItem(s,{...f,cartNo},user);Object.assign(s.movements.at(-1),{operationId:f.requestId,cartRunId:run.id});
+ assignNewSkuLocation(s,f.sku,f.to,user);putawayItem(s,{...f,cartNo},user);Object.assign(s.movements.at(-1),{operationId:f.requestId,cartRunId:run.id});
  s.workEvents.at(-1).lineKeys=[`${run.id}|${norm(f.sku)}`];
  if(!readyPutawayCarts(s).some(c=>c.cartNo===cartNo)){run.status='FINISHED';run.finishedAt=now();const cart=s.checkingCarts.find(c=>c.cartNo===cartNo&&c.status==='CLOSED');if(cart){cart.status='FINISHED';cart.finishedAt=run.finishedAt}stopWork(s,session.id,user,true)}
 }

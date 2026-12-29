@@ -30,7 +30,10 @@ test('Putaway checks current per-SKU mapping at save and rejected scans leave al
  reject(s.items[1].primaryLocation,/dipetakan/);
  reject(s.items[1].reserveLocations[0],/dipetakan/);
  item.primaryLocation='';item.reserveLocations=[];
- reject(primary,/belum memiliki lokasi/);
+ // SKU baru boleh memakai rak pilihan operator, tetapi hanya rak penyimpanan yang sah.
+ reject('BUKAN-RAK',/rak penyimpanan aktif/);
+ const assigned=applyMutation(s,d=>putawayFromCart(d,{...selection,to:primary},operator));
+ assert.equal(assigned.items[0].primaryLocation,primary);
  item.primaryLocation=primary;item.reserveLocations=[reserve];
  const accepted=applyMutation(s,d=>putawayFromCart(d,{...selection,to:' '+primary.toLowerCase()+' '},operator));
  assert.equal(locationCapacity(accepted,primary).used,2);
