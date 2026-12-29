@@ -1,9 +1,9 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {LayoutDashboard,ArrowDownToLine,Boxes,Package,ClipboardList,Truck,ClipboardCheck,RotateCcw,ShieldCheck,Database,Activity,RefreshCw,ChevronDown,ChevronUp,ChevronRight,Warehouse,ScanLine,Settings} from 'lucide-react';
+import {LayoutDashboard,ArrowDownToLine,Boxes,Package,ClipboardList,Truck,ClipboardCheck,RotateCcw,ShieldCheck,Database,Activity,RefreshCw,ChevronDown,ChevronUp,ChevronRight,Warehouse,ScanLine,Settings,FileSpreadsheet} from 'lucide-react';
 
 export const navigation=[
  {id:'overview',label:'Overview',icon:LayoutDashboard,items:[['dashboard','Ringkasan gudang',LayoutDashboard],['inventory','Persediaan',Boxes]]},
- {id:'operasional',label:'Operasional',icon:Truck,items:[['receiving','Receiving',ArrowDownToLine],['putaway','Putaway',Package],['allocation','Alokasi cabang',ClipboardList],['picking','Batch picking',ScanLine],['packing','Packing',Package],['shipping','Shipping',Truck]]},
+ {id:'operasional',label:'Operasional',icon:Truck,items:[['surat-jalan','Surat jalan',FileSpreadsheet],['receiving','Receiving',ArrowDownToLine],['putaway','Putaway',Package],['allocation','Alokasi cabang',ClipboardList],['picking','Batch picking',ScanLine],['packing','Packing',Package],['shipping','Shipping',Truck]]},
  {id:'kontrol',label:'Kontrol gudang',icon:ClipboardCheck,items:[['location-control','Location control',Warehouse],['opname','Stock opname',ClipboardCheck],['returns','Retur barang',RotateCcw],['approvals','Persetujuan',ShieldCheck]]},
  {id:'pengelolaan',label:'Pengelolaan',icon:Database,items:[['master','Master data',Database],['workforce','Tim & operator',Warehouse],['reports','Laporan',Activity],['sync','Integrasi & sinkronisasi',RefreshCw]]},
  {id:'pengaturan',label:'Pengaturan',icon:Settings,settings:true,items:[['settings-users','User Management',Database],['settings-roles','Role Management',ShieldCheck],['settings-system','Pengaturan Sistem',Settings]]}

@@ -18,3 +18,11 @@ test('Selisih dan item temuan menyimpan bukti video per SKU',()=>{
  setKoliCheckQty(s,k.koliNo,b,'PO',0,'GOOD',user,cart);assert.deepEqual(k.evidence.map(e=>e.id),['selisih']);
  finishKoliCheck(s,k.koliNo,{[`${a}|PO`]:'SHORT_SHIPMENT'},user);assert.equal(k.status,'DISCREPANCY');assert.equal(k.evidence.length,1);
 });
+
+import {initializeSettings,canAccess} from '../src/lib/access.js';
+test('Akses Surat jalan mengikuti akses Receiving pada data lama',()=>{
+ const s=seed(),role=s.roles.find(r=>r.id==='INBOUND'),user=s.appUsers.find(u=>u.roleId==='INBOUND');
+ role.menus=role.menus.filter(m=>m!=='surat-jalan');delete s.suratJalanMenu;initializeSettings(s);
+ assert.equal(canAccess(s,user.id,'surat-jalan'),true);
+ role.menus=role.menus.filter(m=>m!=='surat-jalan');initializeSettings(s);assert.equal(canAccess(s,user.id,'surat-jalan'),false);
+});

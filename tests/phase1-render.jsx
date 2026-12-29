@@ -1,8 +1,8 @@
 import React from 'react';import {renderToString} from 'react-dom/server';import assert from 'node:assert/strict';
-import Receiving from '../src/modules/Receiving.jsx';import Putaway from '../src/modules/Putaway.jsx';import {Picking,Packing,Shipping} from '../src/modules/Fulfillment.jsx';import Productivity from '../src/modules/Productivity.jsx';import Workforce from '../src/modules/Workforce.jsx';
+import Receiving from '../src/modules/Receiving.jsx';import SuratJalan from '../src/modules/SuratJalan.jsx';import Putaway from '../src/modules/Putaway.jsx';import {Picking,Packing,Shipping} from '../src/modules/Fulfillment.jsx';import Productivity from '../src/modules/Productivity.jsx';import Workforce from '../src/modules/Workforce.jsx';
 import {seed} from '../src/lib/data.js';import {importPackingList,createPickBatch,pickBatchItem} from '../src/lib/phase1.js';import {saveAllocation} from '../src/lib/actions.js';import {startWork} from '../src/lib/productivity.js';import {calculateSOQ} from '../web/js/lib/allocation.js';
 const s=seed(),user='OP-OUT-01',props={s,user,act:()=>{},notify:()=>{},navigate:()=>{}};
-assert(renderToString(<Receiving {...props}/>).includes('Unggah surat jalan'));
+assert(renderToString(<SuratJalan {...props}/>).includes('Unggah surat jalan'));
 importPackingList(s,[{packingListNo:'QA',vendorName:'Vendor',shippingDate:'',externalResiNo:'RESI',expedition:'EXP',totalKoli:1,vendorKoliNo:'V1',sku:s.items[0].sku,qty:2}], 'qa.csv',user);
 let html=renderToString(<Receiving {...props}/>);assert(html.includes('Konfirmasi penerimaan koli'));assert(html.includes('Mulai kerja'));
 for(const C of [Putaway,Shipping]){html=renderToString(<C {...props}/>);assert(html.includes('Mulai kerja'),C.name+' exposes the timer required by its transaction')}

@@ -1,14 +1,16 @@
 import {newId,now} from './data.js';
-export const menuCatalog=[['dashboard','Ringkasan gudang'],['inventory','Persediaan'],['receiving','Receiving'],['putaway','Putaway'],['allocation','Alokasi cabang'],['picking','Batch picking'],['packing','Packing'],['shipping','Shipping'],['location-control','Location control'],['opname','Stock opname'],['returns','Retur barang'],['approvals','Persetujuan'],['master','Master data'],['workforce','Tim & operator'],['reports','Laporan'],['sync','Integrasi'],['settings-users','User Management'],['settings-roles','Role Management'],['settings-system','Pengaturan Sistem']];
+export const menuCatalog=[['dashboard','Ringkasan gudang'],['inventory','Persediaan'],['surat-jalan','Surat jalan'],['receiving','Receiving'],['putaway','Putaway'],['allocation','Alokasi cabang'],['picking','Batch picking'],['packing','Packing'],['shipping','Shipping'],['location-control','Location control'],['opname','Stock opname'],['returns','Retur barang'],['approvals','Persetujuan'],['master','Master data'],['workforce','Tim & operator'],['reports','Laporan'],['sync','Integrasi'],['settings-users','User Management'],['settings-roles','Role Management'],['settings-system','Pengaturan Sistem']];
 const allMenus=menuCatalog.map(([id])=>id);
 export function initializeSettings(s){
  s.roles??=[{id:'ADMIN',name:'Administrator',active:true,menus:[...allMenus],approvalRole:'SPV'},
-  {id:'INBOUND',name:'Operator Inbound',active:true,menus:['dashboard','inventory','receiving','putaway','reports'],approvalRole:'OPERATOR'},
+  {id:'INBOUND',name:'Operator Inbound',active:true,menus:['dashboard','inventory','surat-jalan','receiving','putaway','reports'],approvalRole:'OPERATOR'},
   {id:'OUTBOUND',name:'Operator Outbound',active:true,menus:['dashboard','inventory','picking','packing','shipping','reports'],approvalRole:'OPERATOR'},
   {id:'SPV',name:'Supervisor',active:true,menus:allMenus.filter(id=>!id.startsWith('settings-')&&id!=='sync'),approvalRole:'SPV'},
   {id:'MANAGER',name:'Manager',active:true,menus:allMenus.filter(id=>!id.startsWith('settings-')),approvalRole:'MANAGER'}];
  s.appUsers??=[{id:'USER-ADMIN',name:'Administrator',username:'admin',email:'',roleId:'ADMIN',workerId:s.workers[0]?.id||'',active:true,menuOverrides:{}},...s.workers.map((w,i)=>({id:`USER-${w.id}`,name:w.name,username:`operator${i+1}`,email:'',roleId:w.teamId==='OUTBOUND'?'OUTBOUND':'INBOUND',workerId:w.id,active:w.active,menuOverrides:{}}))];
  s.systemSettings??={companyName:'Tigalapan Indonesia',warehouseName:'Gudang Tigalapan',landingPage:'dashboard',tablePageSize:15};
+ // Surat jalan dulu bagian dari Receiving: sekali saja, ikutkan untuk yang sudah punya akses Receiving.
+ if(!s.suratJalanMenu){for(const r of s.roles)if(r.menus.includes('receiving')&&!r.menus.includes('surat-jalan'))r.menus.push('surat-jalan');for(const u of s.appUsers){const o=u.menuOverrides?.receiving;if(typeof o==='boolean')u.menuOverrides['surat-jalan']=o}s.suratJalanMenu=true}
  s.settingsAudit??=[];s.settingsVersion=1;return s;
 }
 export const canonicalMenu=id=>id==='activity'?'reports':id;
