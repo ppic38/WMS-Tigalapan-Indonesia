@@ -1,6 +1,6 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {Box} from 'lucide-react';
-import {Button,PageHead,Panel,Field,Select,Notice,num,ScanInput,Empty,sizeLabel} from '../ui.jsx';
+import {Button,PageHead,Panel,Field,Select,Notice,num,ScanInput,Empty,Table,sizeLabel} from '../ui.jsx';
 import {putawayFromCart,startCartPutaway,selectCartItem} from '../lib/phase1.js';
 import {readyPutawayCarts,cartNumber,closedCartQueue} from '../lib/carts.js';
 import WorkControl from '../WorkControl.jsx';
@@ -8,6 +8,7 @@ import RackPicker from './RackPicker.jsx';
 import {activeWork,startWork} from '../lib/productivity.js';
 import {findItem,norm} from '../lib/data.js';
 import {activePutawayLocation,isNewSku,openRacks,locationCapacity} from '../lib/locations.js';
+const name=p=>p?.itemName?`${p.itemName}${p.size!=null?` / ${sizeLabel(p.size)}`:''}`:'';
 export default function Putaway({s,act,user}){
  const [cartNo,setCartNo]=useState(''),[runId,setRunId]=useState(''),[item,setItem]=useState(null),[last,setLast]=useState(null),[busy,setBusy]=useState(false),lock=useRef(false);
  const queue=closedCartQueue(s),carts=readyPutawayCarts(s),cart=carts.find(c=>c.cartNo===cartNo),work=activeWork(s,user),ready=work?.process==='PUTAWAY'&&work.reference==='STAGING',activeRun=s.cartRuns?.find(r=>r.status==='ACTIVE'&&r.userId===user);
@@ -19,7 +20,7 @@ export default function Putaway({s,act,user}){
  const newSku=Boolean(item)&&isNewSku(findItem(s,item.sku)),racks=newSku?openRacks(s):[];
  const destination=!item?null:!newSku?activePutawayLocation(s,item.sku):item.rack?{...locationCapacity(s,item.rack),kind:'Rak pilihan (SKU baru)'}:null;
  const maxQty=item?Math.min(item.expectedQty,destination?.free??item.expectedQty):0;
- const product=item?findItem(s,item.sku):null,name=p=>p?.itemName?`${p.itemName}${p.size!=null?` / ${sizeLabel(p.size)}`:''}`:'';
+ const product=item?findItem(s,item.sku):null;
  return <div className="receiving-page putaway-page"><PageHead title="Putaway" description="Pilih kereta → SKU & qty → lokasi tujuan. Scan lokasi langsung menyimpan."/>
  <div className="receiving-layout checking-layout">
  <Panel className="koli-list">
@@ -40,7 +41,17 @@ export default function Putaway({s,act,user}){
  <div className="putaway-scan"><ScanInput key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto submitLabel={newSku&&destination?undefined:'Simpan ke lokasi'} disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation}/></div>
  {newSku&&destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}</>}
  {last&&<Notice tone="green">Tersimpan: {last.sku} · {num(last.qty)} pcs · {last.cartNo} → {last.to}.{last.finished&&' Semua item selesai. Kereta kosong dan dapat dipakai kembali di Receiving.'}</Notice>}
- </div></Panel></div></div>;
+ </div></Panel></div>
+ <h2 className="intake-section history">Riwayat</h2>
+ <PutawayHistory s={s}/></div>;
+}
+
+const dateTime=v=>{if(!v)return '—';const d=new Date(v),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())};
+function PutawayHistory({s}){
+ const rows=s.movements.filter(m=>m.type==='PUTAWAY').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ return <Panel title="Riwayat putaway" subtitle={`${num(rows.length)} penyimpanan · ${num(rows.reduce((n,m)=>n+m.qty,0))} pcs`}>
+  <Table pageSize={10} headers={['Waktu','No dokumen','Kereta','SKU / produk',{label:'Qty (pcs)',type:'number'},'Lokasi tujuan','Operator']} empty={!rows.length}>{rows.map(m=>{const product=findItem(s,m.sku);return <tr key={m.movementId}><td>{dateTime(m.createdAt)}</td><td className="mono">{m.refDoc}</td><td>{m.cartNo||'—'}</td><td><strong>{product?name(product):m.sku}</strong><small className="cell-sub mono">{m.sku}</small></td><td>{num(m.qty)}</td><td className="mono strong">{m.toLocation}</td><td>{s.workers.find(w=>w.id===m.userId)?.name||m.userId||'—'}</td></tr>})}</Table>
+ </Panel>;
 }
 
 export function PutawayDestination({destination}){
