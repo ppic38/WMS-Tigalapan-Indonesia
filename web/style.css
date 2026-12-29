@@ -335,3 +335,13 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .putaway-page .form-pad>.notice{margin-top:14px}
 @media(max-width:700px){.putaway-fields{grid-template-columns:1fr}}
 .putaway-page .koli-card-body small.mono{white-space:nowrap}
+
+.reset-data{display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:#b91c1c!important;font-weight:600}
+.btn.danger-solid{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important}
+
+.putaway-scan{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.putaway-scan .scan-input{flex:1 1 280px;margin:0}
+.putaway-scan .scan-actions{margin:0;display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap}
+.putaway-scan .error-text{flex-basis:100%}
+.putaway-page .koli-card-body strong{font-size:14px}
+.koli-card-body em{white-space:nowrap;align-self:start}

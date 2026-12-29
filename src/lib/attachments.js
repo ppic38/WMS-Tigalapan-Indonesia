@@ -8,3 +8,4 @@ export async function saveAttachment(file){
  return {id,name:file.name,type:file.type,size:file.size};
 }
 export const readAttachment=id=>run('readonly',store=>store.get(id));
+export async function clearAttachments(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').clear();tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error||Error('Lampiran belum terhapus'))})}
