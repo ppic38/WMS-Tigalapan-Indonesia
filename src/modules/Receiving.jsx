@@ -69,16 +69,16 @@ export function Checking({s,act,user,navigate,notify}){
  const queue=checkingQueue(s),work=activeWork(s,user);
  const [selected,setSelected]=useState(()=>work?.process==='CHECKING'&&queue.some(k=>k.koliNo===work.reference)?work.reference:''),[search,setSearch]=useState('');
  const k=queue.find(k=>k.koliNo===selected),receipts=new Map(s.receipts.map(r=>[r.internalResiNo,r]));
- const visible=queue.filter(k=>norm([k.koliNo,k.vendorKoliNo,k.mrpNo,receipts.get(k.internalResiNo)?.vendorName].join(' ')).includes(norm(search)));
+ const visible=queue.filter(k=>norm([k.koliNo,k.vendorKoliNo,k.mrpNo,k.internalResiNo,receipts.get(k.internalResiNo)?.externalResiNo,receipts.get(k.internalResiNo)?.vendorName].join(' ')).includes(norm(search)));
  return <>
  <h2 className="intake-section">Pengecekan saat ini</h2>
  <CheckingCartControl s={s} act={act} user={user}/>
  <div className="receiving-layout checking-layout"><OperationalDetails key={selected||'pilih'} title={k?`Ganti koli · ${k.vendorKoliNo||k.koliNo}`:'Pilih koli menunggu'} className={!k?'required-choice':''}><Panel className="koli-list">
- <div className="koli-search"><SearchBox value={search} onChange={setSearch} placeholder="Cari koli, PO, atau vendor…"/></div>
+ <div className="koli-search"><SearchBox value={search} onChange={setSearch} placeholder="Cari koli, resi, PO, atau vendor…"/></div>
  <div className="koli-cap"><span>Menunggu dicek</span><span>{visible.length} koli</span></div>
  <div className="list-scroll">{visible.map(k=>{const r=receipts.get(k.internalResiNo),session=s.workSessions.find(w=>w.process==='CHECKING'&&w.reference===k.koliNo&&w.status!=='CLOSED'),locked=Boolean(session&&session.userId!==user),[tone,label]=session&&session.status!=='RUNNING'?['pause','Dijeda']:session||k.status==='CHECKING'?['run','Diperiksa']:['wait','Menunggu'];
-  return <button disabled={locked} type="button" aria-pressed={selected===k.koliNo} key={k.koliNo} className={`koli-card ${selected===k.koliNo?'selected':''}`} onClick={()=>setSelected(k.koliNo)}><Box size={20}/><span className="koli-card-body"><span><strong>{k.vendorKoliNo||k.koliNo}</strong><em>{k.expectedItems.length} SKU</em></span><span><small>{poLabel(k)} · {r?.vendorName}</small><b className={`koli-tag ${tone}`}>{label}</b></span>{locked&&<small>Operator: {session.userName}</small>}</span></button>})}
- {!visible.length&&<Empty title={search?'Nomor koli tidak ditemukan':'Tidak ada koli menunggu pengecekan'} description={search?'Cari nomor vendor atau PO.':'Koli yang sudah diterima lengkap akan tampil di sini.'}/>}</div>
+  return <button disabled={locked} type="button" aria-pressed={selected===k.koliNo} key={k.koliNo} className={`koli-card ${selected===k.koliNo?'selected':''}`} onClick={()=>setSelected(k.koliNo)}><Box size={20}/><span className="koli-card-body"><span><strong>{k.vendorKoliNo||k.koliNo}</strong><em>{k.expectedItems.length} SKU</em></span><small className="koli-resi">Resi {r?.externalResiNo||k.internalResiNo}</small><span><small>{poLabel(k)} · {r?.vendorName}</small><b className={`koli-tag ${tone}`}>{label}</b></span>{locked&&<small>Operator: {session.userName}</small>}</span></button>})}
+ {!visible.length&&<Empty title={search?'Nomor koli tidak ditemukan':'Tidak ada koli menunggu pengecekan'} description={search?'Cari nomor koli, resi, PO, atau vendor.':'Koli yang sudah diterima lengkap akan tampil di sini.'}/>}</div>
  </Panel></OperationalDetails>
  {k?<KoliCheck key={`${k.koliNo}|${user}`} s={s} k={k} receipt={receipts.get(k.internalResiNo)} act={act} user={user} notify={notify} onFinished={()=>setSelected('')}/>:<Panel><Empty title="Pilih koli yang menunggu" description="Setelah memilih koli, masukkan nomor kereta lalu scan SKU dan qty."/></Panel>}
  </div>
