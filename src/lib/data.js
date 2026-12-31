@@ -8,6 +8,9 @@ export const SKU_RE=/^[A-C]\d{2}-\d{3}[A-C]\d{1,4}$/;
 const RACK_CODE=/^[A-P]\d{2}-\d-\d{2}$/,BIN_CODE=/^([A-H]|LP|T)\d{1,2}\.(\d{1,2}|[LR])$/;
 export const LOCATION_RE=/^([A-Z]\d{2}-\d-\d{2}|[A-Z]{1,2}\d{1,2}\.(\d{1,2}|[LR]))$/;
 export const isSellableCode=code=>RACK_CODE.test(code)||BIN_CODE.test(code);
+// Lokasi bawaan yang dipakai proses staging, karantina, retur, dan reservasi. Setelah import file gudang
+// lokasi ini disembunyikan dari daftar selama kosong.
+export const listedLocations=s=>s.stockInit?s.locations.filter(l=>!/^[QRSV]01-1-01$/.test(l.locationCode)||s.stock.some(r=>r.locationCode===l.locationCode&&r.qty>0)):s.locations;
 export const rackIdOf=code=>RACK_CODE.test(code)?code.slice(0,3):String(code).split('.')[0];
 export function locationFields(code,row={}){
  if(/^[A-Z]\d{2}-\d-\d{2}$/.test(code))return {zone:code[0],rack:code.slice(1,3),level:code[4],bin:code.slice(6)};

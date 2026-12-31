@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planWarehouse,applyWarehouse} from '../src/lib/warehouse-import.js';
+import {listedLocations} from '../src/lib/data.js';
 import {activePutawayLocation} from '../src/lib/locations.js';
 import {storageRacks} from '../src/lib/warehouse-layout.js';
 
@@ -30,4 +31,12 @@ test('import WOS: state memakai kode rak gudang',()=>{
  assert.equal(activePutawayLocation(s,'S1').code,'LP1.1');
  const a1=storageRacks(s).find(r=>r.id==='A1');
  assert.deepEqual(a1.slots,{'A1.1':[0,0],'A1.2':[1,0],'A1.L':[0,1]});
+});
+
+test('lokasi bawaan yang kosong tidak ikut didaftar setelah import',()=>{
+ const s={items:structuredClone(items),locations:[{locationCode:'S01-1-01'},{locationCode:'V01-1-01'}],stock:[]};
+ applyWarehouse(s,planWarehouse({bins,stock},s.items),'wos.xlsx','u');
+ assert.deepEqual(listedLocations(s).map(l=>l.locationCode),bins.map(b=>b.id));
+ s.stock.push({sku:'S1',locationCode:'S01-1-01',qty:5});
+ assert.ok(listedLocations(s).some(l=>l.locationCode==='S01-1-01'),'tampil lagi saat berisi');
 });
