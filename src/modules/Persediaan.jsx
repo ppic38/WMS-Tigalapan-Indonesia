@@ -1,3 +1,4 @@
+import {isSellableCode} from '../lib/data.js';
 import React,{useState,useEffect,useMemo,useRef} from 'react';
 import {Download,Boxes,Columns3,Search,X} from 'lucide-react';
 import {Button,PageHead,Panel,Table,Select,Badge,num,Stat,sizeLabel} from '../ui.jsx';
@@ -35,7 +36,7 @@ export default function Inventory({s,accountId,user,notify}){
  const {rows,locationRows,options}=useMemo(()=>{
   // Dijumlah sekali jalan: master bisa berisi ribuan SKU.
   const stockBy=new Map(),bucket=sku=>{let v=stockBy.get(sku);if(!v)stockBy.set(sku,v={physical:0,reserved:0,staging:0,held:0});return v};
-  for(const r of s.stock){const z=r.locationCode[0],v=bucket(r.sku);if(/[A-P]/.test(z))v.physical+=r.qty;if(z==='S')v.staging+=r.qty;if(z==='Q'||z==='R')v.held+=r.qty}
+  for(const r of s.stock){const z=r.locationCode[0],v=bucket(r.sku);if(isSellableCode(r.locationCode))v.physical+=r.qty;if(z==='S')v.staging+=r.qty;if(z==='Q'||z==='R')v.held+=r.qty}
   for(const a of s.allocations)if(['CONFIRMED','PENDING_SPV','PENDING_MANAGER'].includes(a.status))for(const l of a.lines)bucket(l.sku).reserved+=l.allocatedQty-(l.shippedQty||0);
   const rows=s.items.map(i=>{const v=stockBy.get(i.sku),name=itemName(i),cat=category(i);return {sku:i.sku,category:cat,name,physical:v?.physical||0,reserved:v?.reserved||0,available:Math.max(0,(v?.physical||0)-(v?.reserved||0)),staging:v?.staging||0,held:v?.held||0,text:`${i.sku} ${name} ${cat}`.toLowerCase()}});
   const bySku=new Map(rows.map(r=>[r.sku,r]));
@@ -54,11 +55,11 @@ export default function Inventory({s,accountId,user,notify}){
   {id:'name',header:'Nama item',cell:r=><td className="strong">{r.name}</td>},
   {id:'sku',header:'SKU',fixed:true,cell:r=><td className="mono strong">{r.sku}</td>}
  ];
- const sellable=r=>/^[A-P]/.test(r.locationCode);
+ const sellable=r=>isSellableCode(r.locationCode);
  const columns=tab==='sku'?[...identity,numberColumn('Fisik zona A–P','physical'),numberColumn('Reservasi','reserved'),numberColumn('Tersedia DC','available'),numberColumn('Staging','staging'),numberColumn('Karantina / retur','held'),
   {id:'status',header:'Status',cell:r=><td><Badge status={r.available>0?'CONFIRMED':'DISCREPANCY'}>{r.available>0?'Tersedia':'Kosong'}</Badge></td>}
  ]:[{id:'location',header:'Lokasi',fixed:true,cell:r=><td className="mono strong">{r.locationCode}</td>},...identity,
-  {id:'zone',header:'Zona',cell:r=><td><span className="zone-pill">{r.locationCode[0]}</span></td>},
+  {id:'zone',header:'Zona',cell:r=><td><span className="zone-pill">{r.locationCode.match(/^[A-Z]+/)?.[0]}</span></td>},
   {id:'qty',header:{label:'Jumlah',type:'number'},cell:r=><td className="number" data-filter-value={r.qty}>{num(r.qty)} pcs</td>},
   {id:'allocation',header:'Alokasi',cell:r=><td><Badge status={sellable(r)?'CONFIRMED':'PENDING'}>{sellable(r)?'Sellable':'Non-allocatable'}</Badge></td>}
  ];

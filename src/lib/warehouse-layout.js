@@ -1,4 +1,4 @@
-import {newId,now,norm} from './data.js';
+import {newId,now,norm,isSellableCode,rackIdOf} from './data.js';
 import {requireMenu} from './access.js';
 import {isStorageLocation,locationCapacity} from './locations.js';
 
@@ -19,18 +19,25 @@ export function addLayoutLocations(s,input,actor){
 }
 export function storageRacks(s){
  const byId=new Map();
- for(const l of s.locations.filter(l=>l.allocatable&&!l.layoutRetired&&/^[A-P]\d{2}-\d-\d{2}$/.test(l.locationCode))){
-  const id=l.locationCode.slice(0,3);
+ for(const l of s.locations.filter(l=>l.allocatable&&!l.layoutRetired&&isSellableCode(l.locationCode))){
+  const id=rackIdOf(l.locationCode);
   if(!byId.has(id))byId.set(id,{id,cells:[]});
   byId.get(id).cells.push(l);
  }
- return [...byId.values()].sort((a,b)=>a.id.localeCompare(b.id)).map(r=>({...r,
-  bins:[...new Set(r.cells.map(l=>l.locationCode.slice(-2)))].sort(),
-  levels:[...new Set(r.cells.map(l=>l.locationCode[4]))].sort()
- }));
+ return [...byId.values()].sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).map(rackShape);
+}
+// slots: posisi tiap lokasi pada rak, [kolom, tingkat].
+function rackShape(r){
+ const coded=!r.id.match(/^[A-P]\d{2}$/)||r.cells.some(l=>l.locationCode.includes('.'));
+ const levelOf=l=>coded?String(l.level||'1'):l.locationCode[4];
+ const levels=[...new Set(r.cells.map(levelOf))].sort();
+ const rows=levels.map(level=>r.cells.filter(l=>levelOf(l)===level).map(l=>l.locationCode).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})));
+ const bins=coded?Array.from({length:Math.max(...rows.map(x=>x.length))},(_,i)=>String(i+1)):[...new Set(r.cells.map(l=>l.locationCode.slice(-2)))].sort();
+ const slots={};rows.forEach((codes,tier)=>codes.forEach((code,i)=>{slots[code]=[coded?i:bins.indexOf(code.slice(-2)),tier]}));
+ return {...r,bins,levels,slots};
 }
 export function rackStructureVersion(s,id){
- return JSON.stringify(s.locations.filter(l=>l.locationCode.startsWith(`${id}-`)).map(l=>[l.locationCode,l.active!==false,!!l.layoutRetired,l.capacity??null,!!l.putawayBlocked]).sort((a,b)=>a[0].localeCompare(b[0])));
+ return JSON.stringify(s.locations.filter(l=>rackIdOf(l.locationCode)===id).map(l=>[l.locationCode,l.active!==false,!!l.layoutRetired,l.capacity??null,!!l.putawayBlocked]).sort((a,b)=>a[0].localeCompare(b[0])));
 }
 function containsLocation(value,code){
  if(typeof value==='string')return value===code;
@@ -40,6 +47,7 @@ function containsLocation(value,code){
 export function planRackStructure(s,input){
  const rack=norm(input.rack),levels=Number(input.levels),bins=Number(input.bins),catalog=storageRacks(s).find(r=>r.id===rack);
  if(!catalog)throw Error('Pilih rak yang sudah terdaftar.');
+ if(catalog.cells.some(l=>l.locationCode.includes('.')))throw Error('Susunan rak ini diatur lewat file Master lokasi (Import lokasi & stok).');
  if(!Number.isInteger(levels)||levels<1||levels>9||!Number.isInteger(bins)||bins<1||bins>99)throw Error('Jumlah level harus 1–9 dan bin per level 1–99.');
  const desired=[];for(let level=1;level<=levels;level++)for(let bin=1;bin<=bins;bin++)desired.push(`${rack}-${level}-${String(bin).padStart(2,'0')}`);
  const codes=new Set(desired),known=new Map(s.locations.map(l=>[l.locationCode,l]));
@@ -81,7 +89,7 @@ export function resizeRackStructure(s,input,actor){
  return plan;
 }
 export function defaultWarehouseLayout(s){
- const catalog=storageRacks(s),columns=Math.min(3,Math.max(1,catalog.length));
+ const catalog=storageRacks(s),columns=catalog.length>30?Math.ceil(Math.sqrt(catalog.length)):Math.min(3,Math.max(1,catalog.length));
  const pitch=Math.max(2,...catalog.map(r=>r.bins.length*1.1))+2;
  return {revision:0,warehouse:{width:round(columns*pitch+2),depth:Math.max(6,Math.ceil(catalog.length/columns)*4.2+2)},racks:catalog.map((r,i)=>({id:r.id,x:round(1+i%columns*pitch),y:round(1+Math.floor(i/columns)*4.2),width:round(Math.max(1.2,r.bins.length*1.1)),depth:1.2,height:round(Math.max(2.2,r.levels.length*0.8)),rotation:0}))};
 }

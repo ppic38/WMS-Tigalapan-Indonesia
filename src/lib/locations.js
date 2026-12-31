@@ -1,9 +1,9 @@
-import {norm,newId,now} from './data.js';
+import {norm,newId,now,isSellableCode,rackIdOf} from './data.js';
 import {requireMenu} from './access.js';
 
-export const isStorageLocation=l=>Boolean(l?.allocatable&&!l.layoutRetired&&/^[A-P]\d{2}-\d-\d{2}$/.test(l.locationCode)&&l.active!==false);
+export const isStorageLocation=l=>Boolean(l?.allocatable&&!l.layoutRetired&&isSellableCode(l.locationCode)&&l.active!==false);
 export function locationDistance(a,b){
- const part=c=>[c.charCodeAt(0)-65,Number(c.slice(1,3)),Number(c.slice(6)),Number(c[4])];
+ const part=c=>{const [,bin]=c.split('.');return bin===undefined?[c.charCodeAt(0)-65,Number(c.slice(1,3)),Number(c.slice(6)),Number(c[4])]:[c.charCodeAt(0)-65,Number(rackIdOf(c).replace(/\D/g,'')),Number(bin)||0,0]};
  const x=part(a),y=part(b);
  return Math.abs(x[0]-y[0])*10000+Math.abs(x[1]-y[1])*100+Math.abs(x[2]-y[2])*10+Math.abs(x[3]-y[3]);
 }
@@ -13,7 +13,9 @@ export function initializeLocations(s){
 }
 export function locationCapacity(s,code){
  const location=s.locations.find(l=>l.locationCode===code);
- const used=s.stock.filter(r=>r.locationCode===code).reduce((n,r)=>n+r.qty,0);
+ return capacityState(code,location,s.stock.filter(r=>r.locationCode===code).reduce((n,r)=>n+r.qty,0));
+}
+function capacityState(code,location,used){
  const capacity=Number.isSafeInteger(location?.capacity)&&location.capacity>0?location.capacity:null;
  const free=capacity==null?null:Math.max(0,capacity-used);
  const blocked=location?.putawayBlocked===true,valid=isStorageLocation(location);
@@ -96,7 +98,12 @@ export function validatePutawayLocation(s,sku,code,amount){
 }
 // SKU baru (belum punya lokasi sama sekali) boleh ditempatkan operator pada rak mana pun dari Master lokasi.
 export const isNewSku=item=>Boolean(item)&&!item.primaryLocation&&!(item.reserveLocations||[]).length;
-export const openRacks=s=>s.locations.filter(isStorageLocation).map(l=>locationCapacity(s,l.locationCode)).filter(l=>!l.blocked&&l.free!==0).sort((a,b)=>Number(a.used>0)-Number(b.used>0)||a.code.localeCompare(b.code));
+export function allCapacities(s){
+ // Sekali hitung untuk semua rak; memanggil locationCapacity per rak lambat pada ribuan lokasi.
+ const used=new Map();for(const r of s.stock)used.set(r.locationCode,(used.get(r.locationCode)||0)+r.qty);
+ return s.locations.filter(isStorageLocation).map(location=>capacityState(location.locationCode,location,used.get(location.locationCode)||0));
+}
+export const openRacks=s=>allCapacities(s).filter(l=>!l.blocked&&l.free!==0).sort((a,b)=>Number(a.used>0)-Number(b.used>0)||a.code.localeCompare(b.code,undefined,{numeric:true}));
 export function assignNewSkuLocation(s,sku,code,actor){
  const item=s.items.find(i=>i.sku===norm(sku));
  if(!isNewSku(item))return;

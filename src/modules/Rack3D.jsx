@@ -1,3 +1,4 @@
+import {rackIdOf} from '../lib/data.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {RotateCcw,RotateCw,ZoomIn,ZoomOut,Maximize2} from 'lucide-react';
 import {Button,Empty,Field,Select,num} from '../ui.jsx';
@@ -13,7 +14,7 @@ export function rackScene(s,{query='',abc='',zone='',mode='mapping'}={}){
   const classes=[...new Set(entries.map(r=>r.item.abcClass||'none'))].sort();
   if(zone&&l.zone!==zone||abc&&!classes.includes(abc))return [];
   if(query&&!`${l.locationCode} ${entries.map(r=>`${r.item.sku} ${r.item.itemName||''}`).join(' ')}`.toLowerCase().includes(query.toLowerCase()))return [];
-  return [{...l,...locationCapacity(s,l.locationCode),entries,classes,rackId:l.locationCode.slice(0,3)}];
+  return [{...l,...locationCapacity(s,l.locationCode),entries,classes,rackId:rackIdOf(l.locationCode)}];
  });
 }
 export function rackGeometry(s,rows){
@@ -83,7 +84,7 @@ export default function Rack3D({s,query='',abc='',zone='',mode='mapping',onSelec
    [0,r.depth-post].forEach((y,edge)=>line(`beam-edge-${level}-${bin}-${edge}`,[x,y,z],[x+binWidth,y,z],'#f3c596',0.7));
   }));
   for(const cell of r.cells){
-   const bin=r.bins.indexOf(cell.locationCode.slice(-2)),level=r.levels.indexOf(cell.locationCode[4]),x=bin*binWidth,z=level*levelHeight+beamHeight+deckHeight;
+   const [bin,level]=r.slots[cell.locationCode],x=bin*binWidth,z=level*levelHeight+beamHeight+deckHeight;
    const color=palette[cell.classes.length>1?'mixed':cell.classes[0]||'none'],full=cell.blocked||cell.free===0;
    const occupied=cell.entries.length>0,frontWidth=Math.abs(c-n)*binWidth*0.8*scale,sideWidth=Math.abs(c+n)*r.depth*0.8*scale;
    const labelPoint=frontWidth>=sideWidth?[x+binWidth/2,nearY,z+levelHeight*0.24]:[sideNear?x+binWidth:x,r.depth/2,z+levelHeight*0.24];

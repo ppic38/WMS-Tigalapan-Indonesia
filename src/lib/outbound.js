@@ -1,3 +1,4 @@
+import {rackIdOf} from './data.js';
 import {norm,qty,newId,docNo,now,pickedAt,audit,move,enqueue} from './data.js';
 import {cartNumber,cartBalance} from './carts.js';
 import {isStorageLocation,locationDistance} from './locations.js';
@@ -39,8 +40,8 @@ export function batchCandidates(s){return s.picks.filter(p=>(!p.batchId||p.outbo
 export function routingDistance(s){
  const layout=currentWarehouseLayout(s),catalog=storageRacks(s);
  if(!layout.configured||layout.unplaced.length||layoutIssues(layout,catalog.map(r=>r.id)).length)return {mode:'kode lokasi',distance:locationDistance};
- const point=code=>{const r=layout.racks.find(r=>r.id===code.slice(0,3)),c=catalog.find(r=>r.id===code.slice(0,3));if(!r||!c)return null;return rackPoint(r,[(c.bins.indexOf(code.slice(-2))+.5)*r.width/c.bins.length,r.depth]);};
- return {mode:'denah tersimpan',distance:(a,b)=>{const x=point(a),y=point(b);return x&&y?Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(Number(a[4])-Number(b[4]))*.01:locationDistance(a,b);}};
+ const point=code=>{const r=layout.racks.find(r=>r.id===rackIdOf(code)),c=catalog.find(r=>r.id===rackIdOf(code));if(!r||!c?.slots[code])return null;return rackPoint(r,[(c.slots[code][0]+.5)*r.width/c.bins.length,r.depth]);};
+ return {mode:'denah tersimpan',distance:(a,b)=>{const x=point(a),y=point(b);return x&&y?Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(catalog.find(r=>r.id===rackIdOf(a)).slots[a][1]-catalog.find(r=>r.id===rackIdOf(b)).slots[b][1])*.01:locationDistance(a,b);}};
 }
 function heldAt(s,sku,location,exceptBatch){return s.pickBatches.filter(b=>b.id!==exceptBatch&&activeBatch(b)).flatMap(b=>b.tasks).filter(t=>t.sku===sku&&t.location===location).reduce((n,t)=>n+Math.max(0,t.qty-t.pickedQty),0);}
 function routeNeeds(s,input,startLocation,exceptBatch){

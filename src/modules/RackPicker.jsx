@@ -8,8 +8,8 @@ const info=r=>`${r.used?`terisi ${num(r.used)} pcs`:'kosong'}${r.free!=null?` ·
 // Pilih rak dari Master lokasi: hasil tersaring saat mengetik, plus saringan isi dan zona.
 export default function RackPicker({racks,value,onChange,disabled}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[fill,setFill]=useState('ALL'),[zone,setZone]=useState('');
- const zones=[...new Set(racks.map(r=>r.code[0]))].sort(),selected=racks.find(r=>r.code===value);
- const list=racks.filter(r=>plain(r.code).includes(plain(query))&&(fill==='ALL'||(fill==='EMPTY')===!r.used)&&(!zone||r.code[0]===zone));
+ const zones=[...new Set(racks.map(r=>r.code.match(/^[A-Z]+/)[0]))].sort(),selected=racks.find(r=>r.code===value);
+ const list=racks.filter(r=>plain(r.code).includes(plain(query))&&(fill==='ALL'||(fill==='EMPTY')===!r.used)&&(!zone||r.code.match(/^[A-Z]+/)[0]===zone));
  const pick=code=>{onChange(code);setQuery('');setOpen(false)};
  return <div className="field rack-picker" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setQuery('')}}}>
  <span>Rak tujuan</span>

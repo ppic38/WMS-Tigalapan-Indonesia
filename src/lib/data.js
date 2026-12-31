@@ -4,7 +4,16 @@ import {initializeSettings} from './access.js';
 import {initializeLocations} from './locations.js';
 export function newId(){if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=[...b].map(v=>v.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;}
 export const SKU_RE=/^[A-C]\d{2}-\d{3}[A-C]\d{1,4}$/;
-export const LOCATION_RE=/^[A-Z]\d{2}-\d-\d{2}$/;
+// Dua format kode rak: A01-1-01 (bawaan aplikasi) dan kode gudang seperti A1.5, A1.L, LP6.10.
+const RACK_CODE=/^[A-P]\d{2}-\d-\d{2}$/,BIN_CODE=/^([A-H]|LP|T)\d{1,2}\.(\d{1,2}|[LR])$/;
+export const LOCATION_RE=/^([A-Z]\d{2}-\d-\d{2}|[A-Z]{1,2}\d{1,2}\.(\d{1,2}|[LR]))$/;
+export const isSellableCode=code=>RACK_CODE.test(code)||BIN_CODE.test(code);
+export const rackIdOf=code=>RACK_CODE.test(code)?code.slice(0,3):String(code).split('.')[0];
+export function locationFields(code,row={}){
+ if(/^[A-Z]\d{2}-\d-\d{2}$/.test(code))return {zone:code[0],rack:code.slice(1,3),level:code[4],bin:code.slice(6)};
+ const m=BIN_CODE.exec(code),zone=m?m[1]:code.startsWith('STG')?'S':code.startsWith('Q')?'Q':'X';
+ return {zone,rack:m?rackIdOf(code).slice(zone.length):code,level:String(row.level||'1'),bin:String(row.bin||code.split('.')[1]||'1')};
+}
 export const norm=s=>String(s||'').trim().toUpperCase();
 export const now=()=>new Date().toISOString();
 export const dateKey=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Makassar'}).replaceAll('-','').slice(2);
@@ -49,7 +58,7 @@ export function resolveSku(s,value){
 }
 export function qty(n){const v=Number(n);if(n==null||String(n).trim()===''||!Number.isSafeInteger(v)||v<0)throw Error('Jumlah harus bilangan bulat 0 atau lebih');return v}
 export function pickedAt(s,sku,location){return s.picks.filter(p=>!['SHIPPED','CANCELLED'].includes(p.status)).flatMap(p=>p.lines).filter(l=>l.sku===sku).flatMap(l=>l.sources).filter(x=>x.location===location).reduce((n,x)=>n+x.qty-(x.shippedQty||0),0)}
-export function physical(s,sku){return s.stock.filter(r=>r.sku===sku&&/^[A-P]/.test(r.locationCode)).reduce((a,r)=>a+r.qty,0)}
+export function physical(s,sku){return s.stock.filter(r=>r.sku===sku&&isSellableCode(r.locationCode)).reduce((a,r)=>a+r.qty,0)}
 export function reserved(s,sku){return s.allocations.filter(a=>['CONFIRMED','PENDING_SPV','PENDING_MANAGER'].includes(a.status)).reduce((n,a)=>n+a.lines.filter(l=>l.sku===sku).reduce((t,l)=>t+l.allocatedQty-(l.shippedQty||0),0),0)}
 export function available(s,sku){return Math.max(0,physical(s,sku)-reserved(s,sku))}
 export function move(s,sku,amount,from,to,type,refDoc,userId){qty(amount);if(!amount)return;if(from){const r=s.stock.find(x=>x.sku===sku&&x.locationCode===from);if(!r||r.qty<amount)throw Error(`${sku}: stok di ${from} tidak cukup`);r.qty-=amount}if(to){let r=s.stock.find(x=>x.sku===sku&&x.locationCode===to);if(!r){r={sku,locationCode:to,qty:0};s.stock.push(r)}r.qty=qty(r.qty+amount)}audit(s,{sku,qty:amount,fromLocation:from,toLocation:to,type,refDoc,userId})}
@@ -68,7 +77,7 @@ export function keepMasterData(fresh,old){
  const known=new Set(fresh.items.map(i=>i.sku));
  if(fresh.stockInit){
   // Stok kembali ke saat pertama dimuat.
-  fresh.stock=structuredClone(fresh.stockInit.stock??old.stock.filter(r=>/^[A-P]/.test(r.locationCode)));
+  fresh.stock=structuredClone(fresh.stockInit.stock??old.stock.filter(r=>isSellableCode(r.locationCode)));
   fresh.receipts=[];fresh.kolis=[];
  }else{
   const codes=new Set(fresh.locations.map(l=>l.locationCode));
