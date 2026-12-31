@@ -33,13 +33,17 @@ export default function Putaway({s,act,user}){
  <WorkControl s={s} act={act} user={user} process="PUTAWAY" reference="STAGING" disabled={!carts.length} title={item?name(product)||item.sku:cart?cartNo:'Putaway'} subtitle={item?`${item.sku} · ${num(item.expectedQty)} pcs di kereta`:undefined}/>
  <div className="form-pad">
  {!item&&<Empty title={!cart?'Pilih kereta untuk mulai':!ready?'Lanjutkan kerja untuk memilih SKU':'Pilih atau scan SKU'} description={!cart?'Nomor kereta ada di sebelah kiri.':'Daftar SKU ada di sebelah kiri.'}/>}
- {item&&<><div className="putaway-fields">
- <Field label="Qty putaway (pcs)" hint={`Maksimal ${num(maxQty)} pcs.`}><div className="qty-max"><input id="putaway-qty" type="number" min="1" max={maxQty} step="1" value={item.qty} disabled={!ready||busy} onChange={e=>setItem({...item,qty:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('putaway-location')?.focus()}}}/><Button type="button" variant="secondary" disabled={!ready||busy} onClick={()=>setItem({...item,qty:String(maxQty)})}>Max</Button></div></Field>
- {newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}
- </div>
- <p className="putaway-scan-label">Scan barcode rak</p>
- <div className="putaway-scan"><ScanInput key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto submitLabel={newSku&&destination?undefined:'Simpan ke lokasi'} disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation}/></div>
- {newSku&&destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}</>}
+ {item&&<div className="putaway-entry">
+  <div className="putaway-scan-block">
+   <p className="putaway-scan-label">Scan barcode rak</p>
+   <div className="putaway-scan"><ScanInput key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto submitLabel={newSku&&destination?undefined:'Simpan ke lokasi'} disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation} hiddenAction={!newSku&&destination&&<Button type="button" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}/></div>
+  </div>
+  <div className="putaway-fields">
+   <Field label={`Qty putaway (pcs) · maksimal ${num(maxQty)}`}><div className="qty-max"><input id="putaway-qty" type="number" min="1" max={maxQty} step="1" value={item.qty} disabled={!ready||busy} onChange={e=>setItem({...item,qty:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('putaway-location')?.focus()}}}/><Button type="button" variant="secondary" disabled={!ready||busy} onClick={()=>setItem({...item,qty:String(maxQty)})}>Max</Button></div></Field>
+   {newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}
+  </div>
+  {newSku&&destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}
+ </div>}
  {last&&<Notice tone="green">Tersimpan: {last.sku} · {num(last.qty)} pcs · {last.cartNo} → {last.to}.{last.finished&&' Semua item selesai. Kereta kosong dan dapat dipakai kembali di Receiving.'}</Notice>}
  </div></Panel></div>
  <h2 className="intake-section history">Riwayat</h2>
@@ -56,6 +60,7 @@ function PutawayHistory({s}){
 
 export function PutawayDestination({destination}){
  return <section className="putaway-guidance" aria-label="Lokasi putaway aktif">
-  <div className="putaway-primary"><span>{destination?.kind||'Utama/Reserve'}</span><div><strong>{destination?.code||'—'}</strong><b>{destination?.free==null?'—':num(destination.free)}</b></div></div>
+  <span>Lokasi {destination?.kind||'Utama/Reserve'}</span>
+  <div><strong>{destination?.code||'—'}</strong><small>sisa ruang <b>{destination?.free==null?'—':num(destination.free)}</b></small></div>
  </section>;
 }
