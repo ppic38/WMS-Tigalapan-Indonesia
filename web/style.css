@@ -429,11 +429,11 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .picking-page .modal-body .filter-table{border:1px solid #e2e8f4;border-radius:10px;overflow:hidden;margin-bottom:8px}
 .picking-page .modal-body .filter-table .table-wrap{max-height:32vh}
 
-/* Daftar koli di Receiving: bergaris tepi dan berubah warna saat disorot. */
-.receiving-page:not(.putaway-page) .koli-card{border-color:#d6deee;background:#fff;margin-bottom:8px;transition:background .15s,border-color .15s}
-.receiving-page:not(.putaway-page) .koli-card:hover:not(:disabled){background:#f3f7ff;border-color:#8fb0f5}
-.receiving-page:not(.putaway-page) .koli-card:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
-.receiving-page:not(.putaway-page) .koli-card.selected,.receiving-page:not(.putaway-page) .koli-card.selected:hover{background:#edf3ff;border-color:#2563eb}
+/* Daftar koli (Receiving) dan isi kereta (Putaway): bergaris tepi dan berubah warna saat disorot. */
+.receiving-page .koli-card{border-color:#d6deee;background:#fff;margin-bottom:8px;transition:background .15s,border-color .15s}
+.receiving-page .koli-card:hover:not(:disabled){background:#f3f7ff;border-color:#8fb0f5}
+.receiving-page .koli-card:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.receiving-page .koli-card.selected,.receiving-page .koli-card.selected:hover{background:#edf3ff;border-color:#2563eb}
 
 .receiving-page:not(.putaway-page) .koli-search .searchbox{max-width:none;padding:0 12px;border:1px solid #d6deee;border-radius:10px;background:#fff}
 .receiving-page:not(.putaway-page) .koli-search .searchbox:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb1f}
