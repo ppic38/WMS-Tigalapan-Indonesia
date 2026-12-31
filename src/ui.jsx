@@ -23,10 +23,10 @@ export function ScanInput({onScan,placeholder='Scan barcode, lalu Enter',label='
  const [v,setV]=useState(''),[camera,setCamera]=useState(false),[scanError,setScanError]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
  const input=useRef(),fileInput=useRef(),queue=useRef(Promise.resolve()),sequence=useRef(0),mounted=useRef(true);const text=value??v,change=onChange||setV;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- // Pilihan sembunyi/tampil diingat per kolom scan di browser ini.
- const storeKey='wms38-scan-hidden:'+label,[hidden,setHidden]=useState(()=>{try{return collapsible&&localStorage.getItem(storeKey)==='1'}catch{return false}}),reveal=useRef(false);
+ // Scan tersembunyi secara bawaan; pilihan sembunyi/tampil diingat per kolom scan di browser ini.
+ const storeKey='wms38-scan-hidden:'+label,[hidden,setHidden]=useState(()=>{try{return collapsible&&localStorage.getItem(storeKey)!=='0'}catch{return false}}),reveal=useRef(false);
  useEffect(()=>{if(!hidden&&reveal.current){reveal.current=false;input.current?.focus()}},[hidden]);
- function toggle(){const next=!hidden;try{next?localStorage.setItem(storeKey,'1'):localStorage.removeItem(storeKey)}catch{}reveal.current=!next;setHidden(next);setCamera(false);onHide?.(next)}
+ function toggle(){const next=!hidden;try{localStorage.setItem(storeKey,next?'1':'0')}catch{}reveal.current=!next;setHidden(next);setCamera(false);onHide?.(next)}
  const toggleButton=collapsible&&<button type="button" className="scan-toggle" aria-expanded={!hidden} onClick={toggle}><ScanLine size={15}/>{hidden?'Tampilkan scan barcode ▾':'Sembunyikan scan barcode ▴'}</button>;
  async function submit(code){
   if(disabled||!mounted.current||!code.trim())return;const seq=++sequence.current;if(value===undefined)change('');setScanError('');

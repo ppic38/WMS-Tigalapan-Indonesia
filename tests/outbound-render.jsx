@@ -20,7 +20,7 @@ const ids=createCapacityBatches(s,{pickIds:['P-RENDER'],capacity:40,startLocatio
 html=render(<Picking {...props}/>);for(const c of ['Batch','Store','Qty (pcs)','Line lokasi','Operator','Aksi'])assert(html.includes(`aria-label="Filter ${c}"`));assert(html.includes('Ambil batch'));
 claimPickBatch(s,ids[0],user);html=render(<Picking {...props}/>);assert(html.includes('Lokasi pengambilan'));assert(html.includes('SKU ke kereta picking'));assert(html.includes('max="40"'));assert(html.includes('Masukkan ke kereta'));
 const batch=s.pickBatches[0];for(const task of batch.tasks)pickCartBatchItem(s,batch.id,task.id,{sku:task.sku,location:task.location,qty:task.qty,cartNo:batch.cartNo,requestId:newId()},user);
-html=render(<Packing {...props} user="OP-OUT-02"/>);assert(html.includes('Nomor koli outbound'));assert(html.includes('Buat nomor koli otomatis'));
+html=render(<Packing {...props} user="OP-OUT-02"/>);assert(html.includes('Nomor koli outbound'));assert(html.includes('Contoh: 01'));assert(!html.includes('Buat nomor koli otomatis'));
 openPackingKoli(s,'KO-RENDER','ST01','OP-OUT-02');html=render(<Packing {...props} user="OP-OUT-02"/>);assert(html.includes('Kereta asal packing'));assert(html.includes('KO-RENDER'));
 packCartIntoKoli(s,{koliNo:'KO-RENDER',cartNo:'KRT-RENDER',sku,qty:15,requestId:newId()},'OP-OUT-02');sealPackingKoli(s,'KO-RENDER','OP-OUT-02');html=render(<Shipping {...props}/>);assert(html.includes('Filter Nomor koli'));assert(html.includes('Filter Batch asal'));assert(html.includes('KO-RENDER'));
 console.log('Outbound render OK: scan-cart gate, locked batch, task controls, packing koli, shipping trace, layout addition and Master SKU ABC.');

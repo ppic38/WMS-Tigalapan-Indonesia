@@ -1,4 +1,4 @@
-import {rackIdOf} from './data.js';
+import {rackIdOf,dateKey} from './data.js';
 import {norm,qty,newId,docNo,now,pickedAt,audit,move,enqueue} from './data.js';
 import {cartNumber,cartBalance} from './carts.js';
 import {isStorageLocation,locationDistance} from './locations.js';
@@ -139,6 +139,12 @@ export function cancelCapacityBatch(s,id,reason,user){
 
 export function packingCartRows(s,{storeId,cartNo,sku}={}){
  return (s.pickBatches||[]).filter(b=>b.version===2&&b.status==='FINISHED'&&(!storeId||b.storeId===storeId)&&(!cartNo||b.cartNo===norm(cartNo))).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)).flatMap(b=>b.tasks.filter(t=>t.pickedQty>(t.packedQty||0)&&(!sku||t.sku===norm(sku))).map(t=>({...t,batchId:b.id,cartNo:b.cartNo,cartRunId:b.cartRunId,remaining:t.pickedQty-(t.packedQty||0)})));
+}
+// Operator cukup mengisi 2 digit; toko dan tanggal ditambahkan agar nomor koli tetap unik.
+export function packingKoliCode(storeId,value){
+ const text=String(value??'').trim().toUpperCase();if(/^KO-/.test(text))return text;
+ if(!/^\d{1,2}$/.test(text)||!Number(text))throw Error('No koli diisi angka 01 sampai 99');
+ return `KO-${storeId}-${dateKey()}-${text.padStart(2,'0')}`;
 }
 export function openPackingKoli(s,value,storeId,user){
  ensure(s);worker(s,user);const koliNo=cartNumber(value);
