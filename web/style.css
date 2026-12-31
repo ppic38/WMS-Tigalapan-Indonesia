@@ -461,3 +461,18 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .putaway-entry .putaway-save{margin-top:0}
 @media(max-width:700px){.putaway-entry .putaway-fields{grid-template-columns:1fr}}
 .putaway-page .check-work .form-pad{padding-top:14px}
+
+/* Pilih rak dan item saat picking tanpa mengetik kode. */
+.pick-step{margin-bottom:18px}
+.pick-step .field{margin-bottom:8px}
+.pick-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.pick-row>.pick-list{flex:1 1 320px}
+.pick-row>label.field{flex:0 0 110px}
+.pick-row>.field{margin-bottom:8px}
+.pick-row>.btn{height:46px;margin-bottom:8px}
+.pick-list .rack-options button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+.pick-list .rack-options button:disabled{opacity:.45;cursor:default}
+.pick-main{display:flex;flex-direction:column}
+.pick-main small{font-size:12px;color:#7b879f}
+.pick-list .rack-menu{margin-top:4px}
+.pick-list .pick-main b{color:#0d1424}

@@ -1,12 +1,13 @@
 import React,{useState} from 'react';
 import {Plus,ArrowRight,Check,PackageCheck,RefreshCw,Printer} from 'lucide-react';
-import {Button,PageHead,Panel,Field,Select,Table,Modal,Notice,Product,Badge,num,ScanInput,Empty} from '../ui.jsx';
+import {Button,PageHead,Panel,Field,Select,Table,Modal,Notice,Product,Badge,num,ScanInput,Empty,sizeLabel} from '../ui.jsx';
 import CartSelect from './CartSelect.jsx';
 import {findItem,norm,newId,docNo} from '../lib/data.js';
 import {activeWork} from '../lib/productivity.js';
 import {activePickingCart,pickingCartInfo,scanPickingCart,releasePickingCart,batchCandidates,plannedQty,previewCapacityBatches,createCapacityBatches,splitReadyBatch,claimPickBatch,pickCartBatchItem,shortCartBatchTask,replanCartBatch,cancelCapacityBatch,packingCartRows,openPackingKoli,packCartIntoKoli,sealPackingKoli,cancelEmptyPackingKoli,routingDistance} from '../lib/outbound.js';
 import {isStorageLocation} from '../lib/locations.js';
 import WorkControl from '../WorkControl.jsx';
+import PickList from './PickList.jsx';
 import {OperationalDetails} from '../OperationalUI.jsx';
 import {Picking as LegacyPicking,Packing as LegacyPacking} from './Fulfillment.jsx';
 import {printDocument} from '../lib/files.js';
@@ -14,11 +15,16 @@ const storeName=(s,id)=>s.stores.find(st=>st.storeId===id)?.storeName||id;
 const sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]||0),0);
 
 function PickTask({s,act,user,b,task,cart}){
- const [location,setLocation]=useState(''),[amount,setAmount]=useState(task.qty-task.pickedQty),[requestId]=useState(newId);
+ const [location,setLocation]=useState(''),[sku,setSku]=useState(''),[amount,setAmount]=useState(task.qty-task.pickedQty),[requestId]=useState(newId);
+ const save=code=>act(d=>pickCartBatchItem(d,b.id,task.id,{sku:code,location,qty:amount,cartNo:cart.cartNo,requestId},user),'Barang masuk ke kereta');
+ // Rak: sisa rute batch ini, hanya tugas berikutnya yang bisa dipilih. SKU: isi rak tersebut.
+ const racks=[...new Set(b.tasks.filter(t=>t.qty>t.pickedQty).map(t=>t.location))].map(code=>({value:code,title:code,meta:code===task.location?'tugas sekarang':'tugas berikutnya',disabled:code!==task.location}));
+ const inRack=s.stock.filter(r=>r.locationCode===location&&r.qty>0).reduce((m,r)=>m.set(r.sku,(m.get(r.sku)||0)+r.qty),new Map());
+ const items=[...inRack].map(([code,qty])=>{const p=findItem(s,code);return{value:code,title:p?.itemName?`${p.itemName}${p.size!=null?` / ${sizeLabel(p.size)}`:''}`:code,sub:code,meta:`${num(qty)} pcs`}}).sort((x,y)=>x.title.localeCompare(y.title));
  return <div className="scan-section"><div className="task-context"><span className="eyebrow">{storeName(s,b.storeId)} · {b.id}</span><strong className="mono">{task.location}</strong><Product item={findItem(s,task.sku)} sku={task.sku}/><span>Ambil <b>{num(task.qty-task.pickedQty)} pcs</b> → kereta <b>{cart.cartNo}</b></span></div>
- <Field label="1. Scan lokasi pengambilan"><ScanInput id="cart-pick-location" nextInputId="cart-pick-sku" label="Lokasi pengambilan" placeholder="Scan / foto / input lokasi" allowPhoto submitLabel="Konfirmasi lokasi" onScan={code=>{if(norm(code)!==task.location)throw Error('Lokasi berbeda dari tugas berikutnya');setLocation(norm(code))}}/></Field>
- {location&&<p className="location-selected"><Check size={18}/>{location}</p>}
- <div className="scan-options picking-scan"><Field label="2. Scan SKU"><ScanInput id="cart-pick-sku" label="SKU ke kereta picking" disabled={!location} placeholder="Scan SKU untuk memasukkan barang ke kereta" allowPhoto submitLabel="Masukkan ke kereta" onScan={code=>act(d=>pickCartBatchItem(d,b.id,task.id,{sku:code,location,qty:amount,cartNo:cart.cartNo,requestId},user),'Barang masuk ke kereta')}/></Field><Field label="Qty (pcs)" type="number" min="1" max={task.qty-task.pickedQty} step="1" value={amount} onChange={e=>setAmount(e.target.value)}/></div></div>;
+ <div className="pick-step"><PickList label="1. Lokasi pengambilan" placeholder="Cari atau pilih rak" options={racks} value={location} onChange={setLocation}/><ScanInput id="cart-pick-location" nextInputId="cart-pick-sku" label="Lokasi pengambilan" placeholder="Atau scan / input lokasi" allowPhoto submitLabel="Konfirmasi lokasi" onScan={code=>{if(norm(code)!==task.location)throw Error('Lokasi berbeda dari tugas berikutnya');setLocation(norm(code));setSku('')}}/></div>
+ <div className="pick-step"><div className="pick-row"><PickList label="2. Item di rak" placeholder={location?'Cari nama item atau SKU':'Pilih rak dulu'} disabled={!location} options={items} value={sku} onChange={setSku}/><Field label="Qty (pcs)" type="number" min="1" max={task.qty-task.pickedQty} step="1" value={amount} onChange={e=>setAmount(e.target.value)}/><Button disabled={!location||!sku} onClick={()=>save(sku)}>Masukkan ke kereta</Button></div>
+ <ScanInput id="cart-pick-sku" label="SKU ke kereta picking" disabled={!location} placeholder="Atau scan / input SKU" allowPhoto submitLabel="Masukkan ke kereta" onScan={save}/></div></div>;
 }
 export function Picking({s,act,user,navigate}){
  const cart=activePickingCart(s,user),info=cart?pickingCartInfo(s,cart):null,candidates=batchCandidates(s),[create,setCreate]=useState(null),[store,setStore]=useState(''),[reason,setReason]=useState(null),[busy,setBusy]=useState(false),[legacy,setLegacy]=useState(false);
@@ -29,7 +35,7 @@ export function Picking({s,act,user,navigate}){
  const scan=code=>act(d=>scanPickingCart(d,code,user),'Kereta siap. Pilih batch yang akan dikerjakan.');
  function openCreate(){setCreate({pickIds:candidates.map(p=>p.id),capacity:cart?.capacity||'',startLocation:s.locations.find(isStorageLocation)?.locationCode||''})}
  if(legacy)return <><Button variant="secondary" onClick={()=>setLegacy(false)}>Kembali ke picking kereta</Button><LegacyPicking s={legacyState} act={act} user={user} navigate={navigate} legacyOnly/></>;
- return <div className="receiving-page inventory-page picking-page"><PageHead title="Batch picking" description="Scan kereta → ambil batch per store → scan lokasi dan SKU."><Button variant="secondary" onClick={()=>navigate('packing')}>Buka packing</Button><Button icon={Plus} disabled={!cart||!candidates.length} onClick={openCreate}>Buat batch</Button></PageHead>
+ return <div className="receiving-page inventory-page picking-page"><PageHead title="Batch picking" description="Scan kereta → ambil batch per store → scan lokasi dan SKU."/>
  <Panel title={cart?'Kereta aktif':'Mulai dari kereta'} subtitle={cart?`${storeName(s,cart.storeId)||'Belum memilih store'} · ${s.workers.find(w=>w.id===user)?.name}`:'Pilih atau scan kereta sebelum memilih batch.'}>
  {cart?<div className="outbound-cart-strip"><div><strong className="mono">{cart.cartNo}</strong><span><b>{num(info.used)}</b> / {num(info.capacity)} pcs di kereta · {num(info.reserved)} pcs sisa tugas</span><span className="location-meter"><i style={{width:`${Math.min(100,(info.used+info.reserved)/info.capacity*100)}%`}}/></span></div><Button variant="secondary" disabled={!!current} onClick={()=>act(d=>releasePickingCart(d,user),'Kereta dilepas. Scan kereta baru untuk melanjutkan.')}>Lepas / ganti kereta</Button>{info.used>0&&!current&&<Button icon={ArrowRight} onClick={()=>navigate('packing')}>Lanjut packing</Button>}</div>:<div className="scan-section"><CartSelect s={s} user={user} mode="picking" scanLabel="Kereta picking" onPick={scan}/></div>}
  </Panel>
