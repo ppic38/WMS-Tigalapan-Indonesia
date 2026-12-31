@@ -12,6 +12,7 @@ s.receipts=[];s.kolis=[];
 function make(id,totalKoli=1){return importPackingList(s,Array.from({length:totalKoli},(_,i)=>({packingListNo:id,vendorName:'Vendor '+id,externalResiNo:'RESI-'+id,expedition:'Uji',totalKoli,vendorKoliNo:id+'-K'+i,sku:s.items[0].sku,qty:2})),'test.csv',user)[0]}
 const done=make('COMPLETED'),k=s.kolis[0];startWork(s,'RECEIVING',done,user);receiveKoli(s,done,k.koliNo,user);confirmKoliIntake(s,done,user);beginKoliCart(s,k.koliNo,'KRT-REPORT',user);checkKoliItem(s,k.koliNo,s.items[0].sku,'',2,'GOOD',user,'KRT-REPORT');finishKoliCheck(s,k.koliNo,{},user);
 const pending=make('ACTIVE',2);s.receipts.reverse();
+globalThis.sessionStorage={getItem:()=>pending,removeItem(){}};
 let html=renderToString(<Receiving {...props}/>);assert(html.includes('ACTIVE-K0'));assert(!html.includes('COMPLETED'));assert(html.includes('Buka laporan'));
 startWork(s,'RECEIVING',pending,user);receiveKoli(s,pending,'ACTIVE-K0',user);
 html=renderToString(<Receiving {...props}/>);assert(!html.includes('ACTIVE-K0'));assert(html.includes('ACTIVE-K1'));assert(!html.includes('COMPLETED'));
