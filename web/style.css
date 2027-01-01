@@ -440,16 +440,8 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .receiving-page .koli-card-body .koli-resi{color:#0d1424;font-weight:600}
 
 /* Scan barcode bisa disembunyikan; layout input Putaway ringkas. */
-.scan-toggle{display:flex;align-items:center;gap:6px;margin:6px 0 0 auto;padding:2px 0;border:0;background:none;color:#2563eb;font-size:12.5px;font-weight:600;cursor:pointer}
-.scan-collapsed{display:flex;flex:1 1 100%;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-.scan-collapsed .scan-toggle{margin:0}
-.cart-scan>.scan-toggle{flex-basis:100%;justify-content:flex-end;margin:-6px 0 0}
 .putaway-entry{display:flex;flex-direction:column;gap:14px}
 .putaway-entry .putaway-scan-label{margin:0 0 6px}
-.putaway-scan-block{position:relative}
-.putaway-scan>.scan-toggle{position:absolute;top:0;right:0;margin:0;padding:0}
-.putaway-scan-block:has(.scan-collapsed){order:2}
-.putaway-scan-block:has(.scan-collapsed) .putaway-scan-label{display:none}
 .putaway-entry .putaway-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .putaway-entry .putaway-fields .field{margin:0}
 .putaway-entry .putaway-fields input,.putaway-entry .putaway-fields select,.putaway-entry .qty-max .btn{height:46px;min-height:46px}
@@ -483,3 +475,16 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .koli-no input{height:46px}
 .koli-process{padding-top:16px}
 .koli-process>.field{margin-bottom:0}
+
+/* Tombol ikon scan di samping kolom terkait. */
+.scan-toggle{display:inline-flex;flex:none;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border:1px solid #d8dfec;border-radius:8px;background:#fff;color:#5f7090;cursor:pointer}
+.scan-toggle[aria-pressed=true]{border-color:#2563eb;background:#edf3ff;color:#2563eb}
+.scan-solo{display:flex;flex:1 1 100%;justify-content:flex-end;margin:6px 0}
+.scan-field{display:flex;gap:8px;align-items:flex-start}
+.scan-field>.field,.scan-field>.putaway-guidance,.cart-select .scan-field>.field{flex:1;min-width:0;margin:0}
+.scan-field>.scan-toggle{margin-top:26px}
+.pick-row>.scan-toggle{margin-bottom:8px}
+.koli-no>.scan-toggle{margin-top:24px}
+.cart-scan:empty{display:none}
+.scan-section>.scan-field{margin-bottom:12px}
+.putaway-page .koli-list>.scan-field{margin-bottom:12px}

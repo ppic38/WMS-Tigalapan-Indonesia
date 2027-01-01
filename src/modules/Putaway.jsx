@@ -1,6 +1,6 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {Box} from 'lucide-react';
-import {Button,PageHead,Panel,Field,Select,Notice,num,ScanInput,Empty,Table,sizeLabel} from '../ui.jsx';
+import {Button,PageHead,Panel,Field,Select,Notice,num,ScanInput,ScanToggle,useScanHidden,Empty,Table,sizeLabel} from '../ui.jsx';
 import {putawayFromCart,startCartPutaway,selectCartItem} from '../lib/phase1.js';
 import {readyPutawayCarts,cartNumber,closedCartQueue} from '../lib/carts.js';
 import WorkControl from '../WorkControl.jsx';
@@ -11,6 +11,7 @@ import {activePutawayLocation,isNewSku,openRacks,locationCapacity} from '../lib/
 const name=p=>p?.itemName?`${p.itemName}${p.size!=null?` / ${sizeLabel(p.size)}`:''}`:'';
 export default function Putaway({s,act,user}){
  const [cartNo,setCartNo]=useState(''),[runId,setRunId]=useState(''),[item,setItem]=useState(null),[last,setLast]=useState(null),[busy,setBusy]=useState(false),lock=useRef(false);
+ const skuHidden=useScanHidden('SKU putaway'),rackHidden=useScanHidden('Lokasi tujuan putaway');
  const queue=closedCartQueue(s),carts=readyPutawayCarts(s),cart=carts.find(c=>c.cartNo===cartNo),work=activeWork(s,user),ready=work?.process==='PUTAWAY'&&work.reference==='STAGING',activeRun=s.cartRuns?.find(r=>r.status==='ACTIVE'&&r.userId===user);
  useEffect(()=>{if(cartNo&&!cart){setCartNo('');setRunId('');setItem(null)}},[s,cartNo]);
  useEffect(()=>{if(ready)document.getElementById(item?'putaway-qty':cartNo?'putaway-sku':'putaway-cart')?.focus()},[ready,cartNo,item?.requestId]);
@@ -24,8 +25,8 @@ export default function Putaway({s,act,user}){
  return <div className="receiving-page putaway-page"><PageHead title="Putaway" description="Pilih kereta → SKU & qty → lokasi tujuan. Scan lokasi langsung menyimpan."/>
  <div className="receiving-layout checking-layout">
  <Panel className="koli-list">
- <Field label="Nomor kereta" hint={queue.length?undefined:'Tidak ada kereta yang siap putaway. Close kereta dulu di Receiving → Staging In.'}><Select id="putaway-cart" value={cart?cartNo:''} disabled={busy||!queue.length} onChange={e=>{if(e.target.value)chooseCart(e.target.value);else{setItem(null);setCartNo('');setRunId('')}}}><option value="">Pilih kereta</option>{queue.map(c=>{const owner=s.cartRuns?.find(r=>r.cartNo===c.cartNo&&r.status==='ACTIVE'),other=owner&&owner.userId!==user,held=Boolean(activeRun&&activeRun.cartNo!==c.cartNo);return <option key={c.cartNo} value={c.cartNo} disabled={!c.ready||other||held}>{c.cartNo} · {c.skuCount} SKU · {num(c.qty)} pcs{!c.ready?' · menunggu cek / persetujuan':other?' · dipakai operator lain':owner?' · lanjutkan':held?' · selesaikan kereta aktif dulu':''}</option>})}</Select></Field>
- {cart?<><ScanInput key={cartNo} id="putaway-sku" label="SKU putaway" placeholder="Scan / input SKU" disabled={!ready||busy} nextInputId="putaway-qty" onScan={chooseItem}/>
+ <div className="scan-field"><Field label="Nomor kereta" hint={queue.length?undefined:'Tidak ada kereta yang siap putaway. Close kereta dulu di Receiving → Staging In.'}><Select id="putaway-cart" value={cart?cartNo:''} disabled={busy||!queue.length} onChange={e=>{if(e.target.value)chooseCart(e.target.value);else{setItem(null);setCartNo('');setRunId('')}}}><option value="">Pilih kereta</option>{queue.map(c=>{const owner=s.cartRuns?.find(r=>r.cartNo===c.cartNo&&r.status==='ACTIVE'),other=owner&&owner.userId!==user,held=Boolean(activeRun&&activeRun.cartNo!==c.cartNo);return <option key={c.cartNo} value={c.cartNo} disabled={!c.ready||other||held}>{c.cartNo} · {c.skuCount} SKU · {num(c.qty)} pcs{!c.ready?' · menunggu cek / persetujuan':other?' · dipakai operator lain':owner?' · lanjutkan':held?' · selesaikan kereta aktif dulu':''}</option>})}</Select></Field>{cart&&<ScanToggle label="SKU putaway"/>}</div>
+ {cart?<><ScanInput external key={cartNo} id="putaway-sku" label="SKU putaway" placeholder="Scan / input SKU" disabled={!ready||busy} nextInputId="putaway-qty" onScan={chooseItem}/>
  <div className="koli-cap"><span>Isi kereta</span><span>{cart.items.length} SKU · {num(cart.qty)} pcs</span></div>
  <div className="list-scroll">{cart.items.map(r=>{const p=findItem(s,r.sku),on=item?.sku===r.sku;return <button type="button" key={r.key} aria-pressed={on} disabled={!ready||busy} className={`koli-card ${on?'selected':''}`} onClick={()=>chooseItem(r.sku)}><Box size={20}/><span className="koli-card-body"><span><strong>{name(p)||r.sku}</strong><em>{num(r.qty)} pcs</em></span><span><small className="mono">{r.sku}</small>{isNewSku(p)?<b className="koli-tag wait">SKU baru</b>:<small className="mono">{p?.primaryLocation}</small>}</span></span></button>})}</div></>:<p className="muted putaway-hint">Isi kereta tampil di sini setelah dipilih.</p>}
  </Panel>
@@ -34,15 +35,13 @@ export default function Putaway({s,act,user}){
  <div className="form-pad">
  {!item&&<Empty title={!cart?'Pilih kereta untuk mulai':!ready?'Lanjutkan kerja untuk memilih SKU':'Pilih atau scan SKU'} description={!cart?'Nomor kereta ada di sebelah kiri.':'Daftar SKU ada di sebelah kiri.'}/>}
  {item&&<div className="putaway-entry">
-  <div className="putaway-scan-block">
-   <p className="putaway-scan-label">Scan barcode rak</p>
-   <div className="putaway-scan"><ScanInput key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto submitLabel={newSku&&destination?undefined:'Simpan ke lokasi'} disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation} hiddenAction={!newSku&&destination&&<Button type="button" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}/></div>
-  </div>
   <div className="putaway-fields">
    <Field label={`Qty putaway (pcs) · maksimal ${num(maxQty)}`}><div className="qty-max"><input id="putaway-qty" type="number" min="1" max={maxQty} step="1" value={item.qty} disabled={!ready||busy} onChange={e=>setItem({...item,qty:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('putaway-location')?.focus()}}}/><Button type="button" variant="secondary" disabled={!ready||busy} onClick={()=>setItem({...item,qty:String(maxQty)})}>Max</Button></div></Field>
-   {newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}
+   <div className="scan-field">{newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}<ScanToggle label="Lokasi tujuan putaway"/></div>
   </div>
-  {newSku&&destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}
+  {!rackHidden&&<div><p className="putaway-scan-label">Scan barcode rak</p>
+   <div className="putaway-scan"><ScanInput external key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation}/></div></div>}
+  {destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}
  </div>}
  {last&&<Notice tone="green">Tersimpan: {last.sku} · {num(last.qty)} pcs · {last.cartNo} → {last.to}.{last.finished&&' Semua item selesai. Kereta kosong dan dapat dipakai kembali di Receiving.'}</Notice>}
  </div></Panel></div>
