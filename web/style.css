@@ -567,3 +567,29 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 /* Kolom satu baris dengan tombol Mulai kerja, selalu paling kanan. */
 .work-control-actions>.table-columns{order:99;flex:none;padding:0;margin:0}
 .work-control-actions>.table-columns::before{content:'';width:1px;height:28px;margin-right:12px;background:#d6deee;align-self:center}
+
+/* Riwayat pengecekan: pilihan tampilan per koli atau per resi. */
+.panel>.panel-head:has(>.view-switch){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.panel>.panel-head>.view-switch{margin-left:auto}
+.panel>.panel-head>.view-switch+.table-columns{margin-left:0}
+.view-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid #d6deee;border-radius:10px;background:#f3f6fd}
+.view-switch>button{min-height:32px;padding:4px 14px;border:0;border-radius:7px;background:none;color:#5f7090;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.view-switch>button[aria-pressed="true"]{background:#2563eb;color:#fff}
+.resi-history{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow:auto;padding:0 20px 20px}
+.resi-history article{flex:none;border:1px solid #d6deee;border-radius:12px;background:#fff;overflow:hidden}
+.resi-history article.open{border-color:#2563eb}
+.resi-card,.resi-kolis>li>button{width:100%;border:0;background:none;color:#263748;font:inherit;text-align:left;cursor:pointer}
+.resi-card:hover,.resi-kolis>li>button:not(:disabled):hover{background:#eff6ff}
+.resi-kolis>li>button:disabled{cursor:default;color:#8a97ad}
+.resi-card{display:grid;grid-template-columns:minmax(220px,2fr) repeat(4,minmax(100px,1fr)) 18px;align-items:center;gap:16px;padding:14px 16px}
+.resi-card span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.resi-card small{font-size:12px;color:#74808e}
+.resi-card strong{font-size:14px}
+.resi-card[aria-expanded="true"]>svg:last-child,.resi-kolis>li>button[aria-expanded="true"]>svg:last-child{transform:rotate(180deg)}
+.resi-kolis{margin:0;padding:0;list-style:none;border-top:1px solid #e2e8f4}
+.resi-kolis li+li{border-top:1px solid #e2e8f4}
+.resi-kolis>li>button{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 16px;font-size:13px}
+.resi-kolis>li>button>svg:last-child{margin-left:auto}
+.resi-kolis>li>button[aria-expanded="true"]{background:#eff6ff}
+.resi-lines{border-top:1px solid #e2e8f4;overflow-x:auto}
+@media(max-width:800px){.resi-card{grid-template-columns:1fr 1fr 18px}.resi-card .resi-name{grid-column:1/-1}}

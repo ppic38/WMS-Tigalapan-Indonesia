@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Upload,Download,Printer,Check,ArrowRight,Box,ScanLine,FileSpreadsheet,Plus} from 'lucide-react';
+import {Upload,Download,Printer,Check,ArrowRight,Box,ScanLine,FileSpreadsheet,Plus,ChevronDown} from 'lucide-react';
 import {Button,PageHead,Panel,Table,Field,Select,Modal,Notice,Product,Badge,num,ScanInput,Empty,SearchBox,sizeLabel,brandName} from '../ui.jsx';
 import CartSelect from './CartSelect.jsx';
 import {receiptLines} from '../lib/actions.js';
@@ -84,14 +84,37 @@ export function Checking({s,act,user,navigate,notify}){
  </div>
  <h2 className="intake-section history">Riwayat</h2><CheckHistory s={s} notify={notify}/></>;
 }
+const gap=n=>n>0?'+'+num(n):num(n);
+function CheckLines({s,koli,notify,columnPicker}){
+ return <Table columnPicker={columnPicker} headers={['SKU / produk',{label:'Qty resi',type:'number'},{label:'Diterima',type:'number'},{label:'Rusak',type:'number'},{label:'Selisih',type:'number'},'Alasan','Bukti video']}>{koli.closedLines.map(l=>{const videos=evidenceFor(koli,l.sku,l.poNumber);return <tr key={l.sku+l.poNumber}><td><Product sku={l.sku} item={findItem(s,l.sku)}/></td><td>{l.expected}</td><td>{l.received}</td><td>{l.bad}</td><td className={l.variance?'error-text':''}>{gap(l.variance)}</td><td>{reasons[l.reason]||'—'}</td><td>{videos.length?<EvidenceList items={videos} notify={notify}/>:'—'}</td></tr>})}</Table>;
+}
+// Riwayat cek dikelompokkan per resi: kartu resi, daftar koli, lalu rincian item.
+function CheckByResi({s,notify,rows}){
+ const [resi,setResi]=useState(''),[koliNo,setKoliNo]=useState('');
+ const groups=[...new Set(rows.map(row=>row.k.internalResiNo))].map(id=>{const done=rows.filter(row=>row.k.internalResiNo===id),all=s.kolis.filter(k=>k.internalResiNo===id),total=key=>done.reduce((n,{k})=>n+k.closedLines.reduce((m,l)=>m+l[key],0),0);return {id,r:done[0].r,done,all,received:total('received'),expected:total('expected'),variance:total('variance'),bad:total('bad')}});
+ if(!groups.length)return <Empty title="Belum ada data"/>;
+ return <div className="resi-history">{groups.map(g=>{const open=resi===g.id;return <article key={g.id} className={open?'open':''}>
+  <button type="button" className="resi-card" aria-expanded={open} onClick={()=>{setResi(open?'':g.id);setKoliNo('')}}>
+   <span className="resi-name"><strong>Resi {g.r?.externalResiNo||g.id}</strong><small>{g.r?.vendorName||'—'} · {[...new Set(g.all.map(k=>k.mrpNo).filter(Boolean))].map(no=>'PO '+no).join(', ')||'Tanpa PO'}</small></span>
+   <span><small>Total koli</small><strong>{num(g.all.length)}</strong></span>
+   <span><small>Sudah dicek</small><strong>{num(g.done.length)} / {num(g.all.length)}</strong></span>
+   <span><small>Diterima / resi</small><strong>{num(g.received)} / {num(g.expected)}</strong></span>
+   <span><small>Selisih</small><strong className={g.variance?'error-text':''}>{gap(g.variance)}{g.bad>0&&` · rusak ${num(g.bad)}`}</strong></span>
+   <ChevronDown size={18}/>
+  </button>
+  {open&&<ul className="resi-kolis">{g.all.map(k=>{const row=g.done.find(d=>d.k.koliNo===k.koliNo),shown=row&&koliNo===k.koliNo,sum=key=>k.closedLines.reduce((n,l)=>n+l[key],0);return <li key={k.koliNo}>
+   <button type="button" disabled={!row} aria-expanded={!!shown} onClick={()=>setKoliNo(shown?'':k.koliNo)}><Box size={17}/><b className="mono">{k.vendorKoliNo||k.koliNo}</b>{row?<><span>{num(sum('received'))} / {num(sum('expected'))} pcs</span><span className={sum('variance')?'error-text':''}>Selisih {gap(sum('variance'))}</span><span>{dateTime(k.closedAt)} · {row.by}</span><Badge status={k.status}/><ChevronDown size={16}/></>:<span>Belum selesai dicek</span>}</button>
+   {shown&&<div className="resi-lines"><CheckLines s={s} koli={k} notify={notify} columnPicker={false}/></div>}
+  </li>})}</ul>}
+ </article>})}</div>;
+}
 // Satu baris per koli yang pengecekan isinya sudah diselesaikan.
 function CheckHistory({s,notify}){
- const [detail,setDetail]=useState(null),sum=(k,key)=>k.closedLines.reduce((n,l)=>n+l[key],0);
+ const [detail,setDetail]=useState(null),[view,setView]=useState('koli'),sum=(k,key)=>k.closedLines.reduce((n,l)=>n+l[key],0);
  const rows=s.kolis.filter(k=>k.closedAt&&k.closedLines).map(k=>({k,r:s.receipts.find(r=>r.internalResiNo===k.internalResiNo),by:s.workSessions.findLast(w=>w.process==='CHECKING'&&w.reference===k.koliNo)?.userName||'—',videos:k.evidence?.length||0})).sort((a,b)=>String(b.k.closedAt).localeCompare(String(a.k.closedAt)));
- const gap=n=>n>0?'+'+num(n):num(n);
- return <Panel title="Riwayat pengecekan isi koli" subtitle={rows.length+' koli'}>
-  <Table pageSize={10} headers={['Koli','No PO','Resi / vendor',{label:'Diterima / resi',type:'number'},{label:'Selisih',type:'number'},'Waktu cek','Status','Rincian']} empty={!rows.length}>{rows.map(({k,r,by,videos})=><tr key={k.koliNo}><td><b className="mono">{k.vendorKoliNo||k.koliNo}</b></td><td>{k.mrpNo||'—'}</td><td>{r?.externalResiNo||k.internalResiNo}<small className="cell-sub">{r?.vendorName}</small></td><td>{num(sum(k,'received'))} / {num(sum(k,'expected'))}</td><td className={sum(k,'variance')?'error-text':''}>{gap(sum(k,'variance'))}{sum(k,'bad')>0&&<small className="cell-sub">rusak {num(sum(k,'bad'))}</small>}</td><td>{dateTime(k.closedAt)}<small className="cell-sub">{by}</small></td><td><Badge status={k.status}/></td><td><Button variant="secondary" onClick={()=>setDetail(k)}>{videos?`Lihat (${videos} video)`:'Lihat'}</Button></td></tr>)}</Table>
-  {detail&&<Modal wide title={`Hasil cek koli ${detail.vendorKoliNo||detail.koliNo}`} subtitle={`${poLabel(detail)} · ${dateTime(detail.closedAt)}`} onClose={()=>setDetail(null)}><Table headers={['SKU / produk',{label:'Qty resi',type:'number'},{label:'Diterima',type:'number'},{label:'Rusak',type:'number'},{label:'Selisih',type:'number'},'Alasan','Bukti video']}>{detail.closedLines.map(l=>{const videos=evidenceFor(detail,l.sku,l.poNumber);return <tr key={l.sku+l.poNumber}><td><Product sku={l.sku} item={findItem(s,l.sku)}/></td><td>{l.expected}</td><td>{l.received}</td><td>{l.bad}</td><td className={l.variance?'error-text':''}>{gap(l.variance)}</td><td>{reasons[l.reason]||'—'}</td><td>{videos.length?<EvidenceList items={videos} notify={notify}/>:'—'}</td></tr>})}</Table></Modal>}
+ return <Panel title="Riwayat pengecekan isi koli" subtitle={rows.length+' koli'} action={<div className="view-switch" role="group" aria-label="Tampilan riwayat">{[['koli','Per koli'],['resi','Per resi']].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}</div>}>
+  {view==='resi'?<CheckByResi s={s} notify={notify} rows={rows}/>:<Table pageSize={10} headers={['Koli','No PO','Resi / vendor',{label:'Diterima / resi',type:'number'},{label:'Selisih',type:'number'},'Waktu cek','Status','Rincian']} empty={!rows.length}>{rows.map(({k,r,by,videos})=><tr key={k.koliNo}><td><b className="mono">{k.vendorKoliNo||k.koliNo}</b></td><td>{k.mrpNo||'—'}</td><td>{r?.externalResiNo||k.internalResiNo}<small className="cell-sub">{r?.vendorName}</small></td><td>{num(sum(k,'received'))} / {num(sum(k,'expected'))}</td><td className={sum(k,'variance')?'error-text':''}>{gap(sum(k,'variance'))}{sum(k,'bad')>0&&<small className="cell-sub">rusak {num(sum(k,'bad'))}</small>}</td><td>{dateTime(k.closedAt)}<small className="cell-sub">{by}</small></td><td><Badge status={k.status}/></td><td><Button variant="secondary" onClick={()=>setDetail(k)}>{videos?`Lihat (${videos} video)`:'Lihat'}</Button></td></tr>)}</Table>}
+  {detail&&<Modal wide title={`Hasil cek koli ${detail.vendorKoliNo||detail.koliNo}`} subtitle={`${poLabel(detail)} · ${dateTime(detail.closedAt)}`} onClose={()=>setDetail(null)}><CheckLines s={s} koli={detail} notify={notify}/></Modal>}
  </Panel>;
 }
 export function CheckingCartControl({s,act,user}){
