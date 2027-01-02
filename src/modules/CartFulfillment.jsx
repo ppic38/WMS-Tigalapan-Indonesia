@@ -9,6 +9,7 @@ import {isStorageLocation} from '../lib/locations.js';
 import WorkControl from '../WorkControl.jsx';
 import PickList from './PickList.jsx';
 import PickingHistory from './PickingHistory.jsx';
+import PackingHistory from './PackingHistory.jsx';
 import {OperationalDetails} from '../OperationalUI.jsx';
 import {Picking as LegacyPicking,Packing as LegacyPacking} from './Fulfillment.jsx';
 import {printDocument} from '../lib/files.js';
@@ -86,5 +87,6 @@ export function Packing({s,act,user,navigate}){
  {rows.length?<div className="scan-section koli-start"><Field label="Store tujuan"><Select value={storeId} onChange={e=>setSelected(e.target.value)}>{stores.map(st=><option key={st.storeId} value={st.storeId}>{st.storeName}</option>)}</Select></Field><KoliStart key={storeId} storeId={storeId} act={act} user={user}/></div>:<Empty title="Belum ada batch picking finish" description="Selesaikan seluruh tugas dalam batch untuk memindahkan isinya ke koli packing." action={<Button onClick={()=>navigate('picking')}>Buka picking</Button>}/>}
  </Panel>}
  {legacyState.picks.some(p=>!['CANCELLED','SHIPPED','PACKED'].includes(p.status)&&p.lines.some(l=>l.qty>0&&l.pickedQty===l.qty))&&<Button variant="secondary" onClick={()=>setLegacy(true)}>Selesaikan packing sebelum pembaruan</Button>}
+ <PackingHistory s={s}/>
  </div>;
 }
