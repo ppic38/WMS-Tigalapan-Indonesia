@@ -102,9 +102,9 @@ function batchContext(s,id,user){const b=s.pickBatches.find(b=>b.id===id&&b.vers
 function refreshPick(p){if(p.lines.every(l=>(l.shippedQty||0)===l.qty)&&p.lines.some(l=>l.qty>0))p.status='SHIPPED';else if(p.lines.every(l=>l.packedQty===l.qty)&&p.lines.some(l=>l.qty>0))p.status='PACKED';else if(p.lines.every(l=>l.pickedQty===l.qty))p.status=p.lines.some(l=>l.qty>0)?'PICKED':'CANCELLED';else p.status=p.lines.some(l=>l.pickedQty>0)?'PICKING':'READY';}
 function finishBatch(s,b,c){if(b.tasks.every(t=>t.pickedQty===t.qty)){b.status='FINISHED';b.finishedAt=now();finishWork(s,'PICKING',b.id);freeCart(s,c);}}
 export function pickCartBatchItem(s,id,taskId,f,user){
- const {b,c}=batchContext(s,id,user),t=b.tasks.find(t=>t.qty>t.pickedQty),amount=positive(f.qty);
+ const {b,c}=batchContext(s,id,user),t=b.tasks.find(t=>t.id===taskId&&t.qty>t.pickedQty),amount=positive(f.qty);
  if(!f.requestId||s.movements.some(m=>m.operationId===f.requestId))throw Error('Scan ini sudah tersimpan atau tidak valid. Scan ulang SKU.');
- if(!t||t.id!==taskId||t.sku!==norm(f.sku)||t.location!==norm(f.location)||amount>t.qty-t.pickedQty)throw Error('Lokasi, SKU, atau qty tidak sesuai tugas berikutnya');
+ if(!t||t.sku!==norm(f.sku)||t.location!==norm(f.location)||amount>t.qty-t.pickedQty)throw Error('Lokasi, SKU, atau qty tidak sesuai tugas picking');
  if(cartNumber(f.cartNo)!==c.cartNo)throw Error('Nomor kereta tidak sesuai batch');
  const p=s.picks.find(p=>p.id===t.pickId),line=p?.lines.find(l=>l.sku===t.sku),physical=sum(s.stock.filter(r=>r.sku===t.sku&&r.locationCode===t.location),'qty');
  if(!p||!line||!s.allocations.some(a=>a.allocationNo===p.allocationNo&&a.status==='CONFIRMED')||line.pickedQty+amount>line.qty)throw Error('Alokasi atau picking list telah berubah');
