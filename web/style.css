@@ -513,3 +513,20 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .pick-queue-item small{color:#64748b}
 .pick-queue-item em{font-style:normal;font-weight:700}
 @media(max-width:700px){.pick-queue-item{grid-template-columns:76px minmax(0,1fr) auto;gap:8px;padding:10px}.pick-queue-item>strong{font-size:14px}}
+
+/* Shipping: kolom cari berbingkai dan tombol scan dalam satu baris. */
+.shipping-page .shipping-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+.shipping-page .shipping-tools .searchbox{flex:1;min-width:0;max-width:none;height:46px;padding:0 12px;border:1px solid #d6deee;border-radius:10px;background:#fff}
+.shipping-page .shipping-tools .searchbox:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb1f}
+.shipping-page .shipping-tools .scan-toggle{flex:none;margin:0}
+.shipping-page .shipping-scan:empty{display:none}
+
+/* Pilih kolom di setiap tabel. */
+.table-columns{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 16px;padding:8px 20px}
+.table-columns-button{display:inline-flex;align-items:center;gap:6px;order:2;padding:6px 12px;border:1px solid #d6deee;border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.table-columns-button[aria-expanded="true"]{border-color:#2563eb;color:#2563eb;background:#eff6ff}
+.table-columns-list{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 16px;flex:1;min-width:0;font-size:13px}
+.table-columns-list label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.table-columns-list input{width:15px;height:15px;accent-color:#2563eb}
+@media(max-width:760px){.table-columns.filter-table-desktop{display:none}}
+@media print{.table-columns{display:none}}

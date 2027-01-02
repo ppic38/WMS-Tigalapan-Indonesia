@@ -1,6 +1,6 @@
 import {PreferencesContext} from './preferences.jsx';
 import React, {Children, isValidElement, useContext, useEffect, useId, useRef, useState} from 'react';
-import {Filter, X, ChevronLeft, ChevronRight, Download, PackageOpen} from 'lucide-react';
+import {Columns3, Filter, X, ChevronLeft, ChevronRight, Download, PackageOpen} from 'lucide-react';
 import {distinctValues, filterRows, isActiveFilter, paginateRows, textKey, validRange} from './lib/table-filters.js';
 import {csv, download} from './lib/files.js';
 
@@ -30,6 +30,9 @@ export function tableRows(children, mobileRows) {
   });
   return rows;
 }
+// Kolom pertama dan kolom tombol selalu tampil; pilihan kolom disimpan per susunan judul.
+const fixedColumn=(c,i)=>i===0||/^(aksi|tindakan)$/i.test(c.name);
+const readHidden=key=>{try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:[]}catch{return []}};
 export function Table({headers, ...props}) {
   const columns = headers.map(h => !isValidElement(h) && typeof h === 'object' ? {...h, name: h.filterLabel || String(cellValue(h.label))} : {label: h, name: String(cellValue(h)), type: 'text'});
   // Different tabs/documents must not inherit an unrelated column's filter.
@@ -40,10 +43,15 @@ export function Table({headers, ...props}) {
   }):undefined);
   return <FilterTable key={schema} columns={columns} {...props} mobileRows={mobileRows}/>;
 }
-function FilterTable({columns, children, empty, emptyText='Belum ada data', colSpan, pageSize: requestedPageSize, resetKey, mobileRows, exportFilename}) {
+function FilterTable({columns, children, empty, emptyText='Belum ada data', colSpan, pageSize: requestedPageSize, resetKey, mobileRows, exportFilename, columnPicker=true}) {
   const preferences=useContext(PreferencesContext),pageSize=requestedPageSize||preferences.tablePageSize||15;
   const [filters, setFilters] = useState({}), [open, setOpen] = useState(null), [page, setPage] = useState(1);
   const id = useId(), origin = useRef(), panel = useRef();
+  const storage=`wms-cols:${columns.map(c=>c.name).join('|')}`,[hidden,setHidden]=useState(()=>columnPicker?readHidden(storage):[]),[picking,setPicking]=useState(false);
+  const optional=columnPicker?columns.filter((c,i)=>!fixedColumn(c,i)):[],shows=i=>fixedColumn(columns[i],i)||!hidden.includes(columns[i].name);
+  const toggleColumn=name=>setHidden(current=>{const next=current.includes(name)?current.filter(v=>v!==name):[...current,name];try{localStorage.setItem(storage,JSON.stringify(next))}catch{}return next});
+  const visibleCount=columns.filter((c,i)=>shows(i)).length;
+  const visibleRow=element=>visibleCount===columns.length||element.type!=='tr'?element:React.cloneElement(element,undefined,Children.toArray(element.props.children).filter((_,i)=>!columns[i]||shows(i)));
   const rows = empty ? [] : tableRows(children, mobileRows), filtered = filterRows(rows, filters, columns);
   const view = paginateRows(filtered, page, pageSize), active = Object.entries(filters).filter(([,f]) => isActiveFilter(f));
   useEffect(() => setPage(1), [resetKey]);
@@ -54,10 +62,11 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   const exportRows = () => download(exportFilename || 'hasil-filter-tabel.csv', csv(filtered.map(row => Object.fromEntries(columns.flatMap((c,i) => c.export === false ? [] : [[c.name, row.values[i]]])))));
   return <div className="filter-table" onKeyDown={e => {if (e.key === 'Escape' && open !== null) {e.preventDefault(); e.stopPropagation(); close()}}}>
     {exportFilename && !active.length && <div className="table-export-bar"><button type="button" className="text-button filtered-export" onClick={exportRows} disabled={!filtered.length}><Download size={15}/>Ekspor laporan</button></div>}
+    {optional.length>0&&<div className={`table-columns ${mobileRows?'filter-table-desktop':''}`}><button type="button" className="table-columns-button" aria-expanded={picking} onClick={()=>setPicking(v=>!v)}><Columns3 size={15}/>Kolom{visibleCount<columns.length&&` (${visibleCount}/${columns.length})`}</button>{picking&&<div className="table-columns-list" role="group" aria-label="Tampilkan kolom">{optional.map(c=><label key={c.name}><input type="checkbox" checked={!hidden.includes(c.name)} onChange={()=>toggleColumn(c.name)}/><span>{c.name}</span></label>)}</div>}</div>}
     {mobileRows && <div className="table-mobile-filters"><Filter size={16}/><label htmlFor={`${id}-column`}>Filter kolom</label><select id={`${id}-column`} value={open ?? ''} onChange={e => e.target.value !== '' && edit(Number(e.target.value), e)}><option value="">Pilih kolom…</option>{columns.map((c,i) => <option key={i} value={i}>{c.name}{isActiveFilter(filters[i]) ? ' • aktif' : ''}</option>)}</select></div>}
     {active.length > 0 && <div className="column-filter-summary"><span aria-live="polite"><strong>{filtered.length.toLocaleString('id-ID')}</strong> dari {rows.length.toLocaleString('id-ID')} data</span><div className="column-filter-chips">{active.map(([index]) => <span className="column-filter-chip" key={index}><button type="button" onClick={e => edit(Number(index), e)}>{columns[index].name}</button><button type="button" aria-label={`Hapus filter ${columns[index].name}`} onClick={() => update(index, null)}><X size={13}/></button></span>)}</div><button type="button" className="text-button" onClick={() => {setFilters({}); setPage(1); setOpen(null)}}>Reset semua filter</button><button type="button" className="text-button filtered-export" onClick={exportRows}><Download size={15}/>Ekspor hasil filter</button></div>}
     {open !== null && <FilterEditor key={open} id={`${id}-editor`} column={columns[open]} filter={filters[open]} options={distinctValues(rows, open)} onClose={close} onApply={filter => {update(open, filter); close()}} panelRef={panel}/>}
-    <div className={`table-wrap ${mobileRows ? 'filter-table-desktop' : ''}`}><table><thead><tr>{columns.map((c,i) => <th key={i} scope="col"><div className="filter-heading"><span>{c.label}</span><button type="button" className={`column-filter-trigger ${isActiveFilter(filters[i]) ? 'is-filtered' : ''}`} aria-label={`Filter ${c.name}`} title={`Filter ${c.name}`} aria-expanded={open === i} aria-controls={open === i ? `${id}-editor` : undefined} onClick={e => open === i ? close() : edit(i, e)}><Filter size={14}/>{isActiveFilter(filters[i]) && <span className="filter-dot"/>}</button></div></th>)}</tr></thead><tbody>{view.rows.length ? view.rows.map(row => row.element) : <tr><td colSpan={colSpan || columns.length}><div className="empty"><PackageOpen size={30}/><h3>{active.length ? 'Tidak ada hasil yang cocok' : emptyText}</h3>{active.length > 0 && <p>Ubah atau reset filter untuk menampilkan data lain.</p>}</div></td></tr>}</tbody></table></div>
+    <div className={`table-wrap ${mobileRows ? 'filter-table-desktop' : ''}`}><table><thead><tr>{columns.map((c,i) => shows(i) && <th key={i} scope="col"><div className="filter-heading"><span>{c.label}</span><button type="button" className={`column-filter-trigger ${isActiveFilter(filters[i]) ? 'is-filtered' : ''}`} aria-label={`Filter ${c.name}`} title={`Filter ${c.name}`} aria-expanded={open === i} aria-controls={open === i ? `${id}-editor` : undefined} onClick={e => open === i ? close() : edit(i, e)}><Filter size={14}/>{isActiveFilter(filters[i]) && <span className="filter-dot"/>}</button></div></th>)}</tr></thead><tbody>{view.rows.length ? view.rows.map(row => visibleRow(row.element)) : <tr><td colSpan={Math.min(colSpan || visibleCount, visibleCount)}><div className="empty"><PackageOpen size={30}/><h3>{active.length ? 'Tidak ada hasil yang cocok' : emptyText}</h3>{active.length > 0 && <p>Ubah atau reset filter untuk menampilkan data lain.</p>}</div></td></tr>}</tbody></table></div>
     {mobileRows && <div className="filter-table-mobile">{view.rows.map(row => row.mobile)}{!view.rows.length && <div className="empty"><h3>{active.length ? 'Tidak ada hasil yang cocok' : emptyText}</h3></div>}</div>}
     <div className="pager"><span aria-live="polite">{filtered.length ? `${(view.page-1)*pageSize+1}–${Math.min(view.page*pageSize, filtered.length)} dari ${filtered.length.toLocaleString('id-ID')} data` : '0 data'}</span><div><button type="button" aria-label="Halaman sebelumnya" disabled={view.page <= 1} onClick={() => setPage(view.page-1)}><ChevronLeft size={17}/></button><span>{view.page} / {view.pages}</span><button type="button" aria-label="Halaman berikutnya" disabled={view.page >= view.pages} onClick={() => setPage(view.page+1)}><ChevronRight size={17}/></button></div></div>
   </div>;

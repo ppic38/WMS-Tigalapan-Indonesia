@@ -73,7 +73,7 @@ export default function Inventory({s,accountId,user,notify}){
    <div className="toolbar inventory-toolbar"><ItemSearch options={options} onSearch={setSearch}/>{tab==='location'&&<Select aria-label="Filter zona" value={zone} onChange={e=>setZone(e.target.value)}><option value="ALL">Semua zona fisik</option>{[...new Set(s.locations.filter(l=>l.zone!=='V').map(l=>l.zone))].map(z=><option key={z}>{z}</option>)}</Select>}
     <div className="column-picker"><Button variant="secondary" icon={Columns3} aria-expanded={picker} onClick={()=>setPicker(v=>!v)}>Kolom</Button>{picker&&<div className="column-picker-menu" role="group" aria-label="Tampilkan kolom">{columns.filter(c=>!c.fixed).map(c=><label key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={()=>toggle(c.id)}/><span>{label(c)}</span></label>)}</div>}</div>
    </div>
-   <Table key={tab} resetKey={`${search}|${zone}`} headers={visible.map(c=>c.header)} empty={!data.length}>{data.map(r=><tr key={tab==='sku'?r.sku:`${r.sku}-${r.locationCode}`}>{visible.map(c=>React.cloneElement(c.cell(r),{key:c.id}))}</tr>)}</Table>
+   <Table key={tab} columnPicker={false} resetKey={`${search}|${zone}`} headers={visible.map(c=>c.header)} empty={!data.length}>{data.map(r=><tr key={tab==='sku'?r.sku:`${r.sku}-${r.locationCode}`}>{visible.map(c=>React.cloneElement(c.cell(r),{key:c.id}))}</tr>)}</Table>
   </Panel>
  </div>;
 }
