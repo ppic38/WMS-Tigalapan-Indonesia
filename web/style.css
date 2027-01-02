@@ -522,14 +522,12 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .shipping-page .shipping-scan:empty{display:none}
 
 /* Pilih kolom di setiap tabel. */
-.table-columns{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 16px;padding:8px 20px}
-.table-columns-button{display:inline-flex;align-items:center;gap:6px;order:2;padding:6px 12px;border:1px solid #d6deee;border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.table-columns{display:flex;justify-content:flex-end;align-items:center;padding:8px 20px}
+.table-columns-button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid #d6deee;border-radius:8px;background:#fff;color:#263748;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .table-columns-button[aria-expanded="true"]{border-color:#2563eb;color:#2563eb;background:#eff6ff}
-.table-columns-list{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 16px;flex:1;min-width:0;font-size:13px}
-.table-columns-list label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.table-columns-list input{width:15px;height:15px;accent-color:#2563eb}
+.column-picker-menu.table-columns-menu{position:fixed;top:0;z-index:1000;overflow-y:auto;text-align:left}
 @media(max-width:760px){.table-columns.filter-table-desktop{display:none}}
-@media print{.table-columns{display:none}}
+@media print{.table-columns,.table-columns-menu{display:none}}
 
 /* Durasi dan tombol Mulai kerja di baris kolom cari. */
 .shipping-page .shipping-tools{flex-wrap:wrap}
@@ -542,9 +540,6 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .work-control.compact .work-control-actions>.btn{flex:none;min-height:46px}
 .work-control.compact>.notice{flex-basis:100%;margin:0}
 
-/* Tombol Kolom satu baris dengan judul panel. */
-.panel>.panel-head:has(>.table-columns){display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.panel>.panel-head>.table-columns{flex:1;min-width:0;margin-left:auto;padding:0}
 
 /* Ambil batch: pilihan store satu baris dengan judul panel. */
 .picking-page .panel>.panel-head:has(>.batch-head-tools){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
@@ -552,5 +547,10 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .batch-head-tools .field{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0}
 .batch-head-tools .field>span{white-space:nowrap;margin:0}
 .batch-head-tools select{width:auto;min-width:180px}
-.picking-page .panel>.panel-head:has(>.batch-head-tools)>.table-columns{flex:none;margin-left:0}
-.picking-page .panel>.panel-head:has(>.batch-head-tools)>.table-columns:has(.table-columns-list){flex-basis:100%}
+
+/* Kolom satu baris dengan kolom cari atau judul panel, dipisah garis. */
+.panel>.toolbar>.table-columns,.panel>.location-controls>.table-columns{flex:none;padding:0;margin:0}
+.panel>.panel-head:has(>.table-columns){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.panel>.panel-head>.table-columns{flex:none;margin-left:auto;padding:0}
+.panel>.panel-head>.table-columns:nth-child(n+3){margin-left:0}
+.panel>.toolbar>.table-columns::before,.panel>.location-controls>.table-columns::before,.panel>.panel-head>.table-columns:nth-child(n+3)::before,.inventory-toolbar>.column-picker::before,.work-control .column-picker::before{content:'';width:1px;height:28px;margin-right:12px;background:#d6deee;align-self:center}

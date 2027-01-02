@@ -48,10 +48,12 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   const preferences=useContext(PreferencesContext),pageSize=requestedPageSize||preferences.tablePageSize||15;
   const [filters, setFilters] = useState({}), [open, setOpen] = useState(null), [page, setPage] = useState(1);
   const id = useId(), origin = useRef(), panel = useRef();
-  // Tabel yang langsung berada di Panel menaruh tombol Kolom di baris judul panel.
-  const root=useRef(),[head,setHead]=useState(null);
-  useEffect(()=>{const box=root.current?.parentElement;if(box?.classList.contains('panel')&&box.querySelector(':scope > .filter-table')===root.current)setHead(box.querySelector(':scope > .panel-head'))},[]);
-  const storage=`wms-cols:${columns.map(c=>c.name).join('|')}`,[hidden,setHidden]=useState(()=>columnPicker?readHidden(storage):[]),[picking,setPicking]=useState(false);
+  // Tombol Kolom ditaruh di baris kolom cari; kalau tidak ada, di baris judul panel.
+  const root=useRef(),[slot,setSlot]=useState(null);
+  useEffect(()=>{const box=root.current?.parentElement;if(!box?.classList.contains('panel')||box.querySelector(':scope > .filter-table')!==root.current)return;
+    const search=[...box.querySelectorAll(':scope > .toolbar, :scope > .location-controls')].find(line=>line.querySelector('.searchbox'));
+    setSlot(search||box.querySelector(':scope > .panel-head'))},[]);
+  const storage=`wms-cols:${columns.map(c=>c.name).join('|')}`,[hidden,setHidden]=useState(()=>columnPicker?readHidden(storage):[]);
   const optional=columnPicker?columns.filter((c,i)=>!fixedColumn(c,i)):[],shows=i=>fixedColumn(columns[i],i)||!hidden.includes(columns[i].name);
   const toggleColumn=name=>setHidden(current=>{const next=current.includes(name)?current.filter(v=>v!==name):[...current,name];try{localStorage.setItem(storage,JSON.stringify(next))}catch{}return next});
   const visibleCount=columns.filter((c,i)=>shows(i)).length;
@@ -66,13 +68,26 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   const exportRows = () => download(exportFilename || 'hasil-filter-tabel.csv', csv(filtered.map(row => Object.fromEntries(columns.flatMap((c,i) => c.export === false ? [] : [[c.name, row.values[i]]])))));
   return <div ref={root} className="filter-table" onKeyDown={e => {if (e.key === 'Escape' && open !== null) {e.preventDefault(); e.stopPropagation(); close()}}}>
     {exportFilename && !active.length && <div className="table-export-bar"><button type="button" className="text-button filtered-export" onClick={exportRows} disabled={!filtered.length}><Download size={15}/>Ekspor laporan</button></div>}
-    {optional.length>0&&(picker=>head?createPortal(picker,head):picker)(<div className={`table-columns ${mobileRows?'filter-table-desktop':''}`}><button type="button" className="table-columns-button" aria-expanded={picking} onClick={()=>setPicking(v=>!v)}><Columns3 size={15}/>Kolom{visibleCount<columns.length&&` (${visibleCount}/${columns.length})`}</button>{picking&&<div className="table-columns-list" role="group" aria-label="Tampilkan kolom">{optional.map(c=><label key={c.name}><input type="checkbox" checked={!hidden.includes(c.name)} onChange={()=>toggleColumn(c.name)}/><span>{c.name}</span></label>)}</div>}</div>)}
+    {optional.length>0&&(menu=>slot?createPortal(menu,slot):menu)(<ColumnMenu options={optional} hidden={hidden} onToggle={toggleColumn} count={visibleCount} total={columns.length} className={mobileRows?'filter-table-desktop':''}/>)}
     {mobileRows && <div className="table-mobile-filters"><Filter size={16}/><label htmlFor={`${id}-column`}>Filter kolom</label><select id={`${id}-column`} value={open ?? ''} onChange={e => e.target.value !== '' && edit(Number(e.target.value), e)}><option value="">Pilih kolom…</option>{columns.map((c,i) => <option key={i} value={i}>{c.name}{isActiveFilter(filters[i]) ? ' • aktif' : ''}</option>)}</select></div>}
     {active.length > 0 && <div className="column-filter-summary"><span aria-live="polite"><strong>{filtered.length.toLocaleString('id-ID')}</strong> dari {rows.length.toLocaleString('id-ID')} data</span><div className="column-filter-chips">{active.map(([index]) => <span className="column-filter-chip" key={index}><button type="button" onClick={e => edit(Number(index), e)}>{columns[index].name}</button><button type="button" aria-label={`Hapus filter ${columns[index].name}`} onClick={() => update(index, null)}><X size={13}/></button></span>)}</div><button type="button" className="text-button" onClick={() => {setFilters({}); setPage(1); setOpen(null)}}>Reset semua filter</button><button type="button" className="text-button filtered-export" onClick={exportRows}><Download size={15}/>Ekspor hasil filter</button></div>}
     {open !== null && <FilterEditor key={open} id={`${id}-editor`} column={columns[open]} filter={filters[open]} options={distinctValues(rows, open)} onClose={close} onApply={filter => {update(open, filter); close()}} panelRef={panel}/>}
     <div className={`table-wrap ${mobileRows ? 'filter-table-desktop' : ''}`}><table><thead><tr>{columns.map((c,i) => shows(i) && <th key={i} scope="col"><div className="filter-heading"><span>{c.label}</span><button type="button" className={`column-filter-trigger ${isActiveFilter(filters[i]) ? 'is-filtered' : ''}`} aria-label={`Filter ${c.name}`} title={`Filter ${c.name}`} aria-expanded={open === i} aria-controls={open === i ? `${id}-editor` : undefined} onClick={e => open === i ? close() : edit(i, e)}><Filter size={14}/>{isActiveFilter(filters[i]) && <span className="filter-dot"/>}</button></div></th>)}</tr></thead><tbody>{view.rows.length ? view.rows.map(row => visibleRow(row.element)) : <tr><td colSpan={Math.min(colSpan || visibleCount, visibleCount)}><div className="empty"><PackageOpen size={30}/><h3>{active.length ? 'Tidak ada hasil yang cocok' : emptyText}</h3>{active.length > 0 && <p>Ubah atau reset filter untuk menampilkan data lain.</p>}</div></td></tr>}</tbody></table></div>
     {mobileRows && <div className="filter-table-mobile">{view.rows.map(row => row.mobile)}{!view.rows.length && <div className="empty"><h3>{active.length ? 'Tidak ada hasil yang cocok' : emptyText}</h3></div>}</div>}
     <div className="pager"><span aria-live="polite">{filtered.length ? `${(view.page-1)*pageSize+1}–${Math.min(view.page*pageSize, filtered.length)} dari ${filtered.length.toLocaleString('id-ID')} data` : '0 data'}</span><div><button type="button" aria-label="Halaman sebelumnya" disabled={view.page <= 1} onClick={() => setPage(view.page-1)}><ChevronLeft size={17}/></button><span>{view.page} / {view.pages}</span><button type="button" aria-label="Halaman berikutnya" disabled={view.page >= view.pages} onClick={() => setPage(view.page+1)}><ChevronRight size={17}/></button></div></div>
+  </div>;
+}
+// Popup pilihan kolom; dipasang di luar panel supaya tidak terpotong.
+function ColumnMenu({options,hidden,onToggle,count,total,className}){
+  const [place,setPlace]=useState(null),button=useRef(),menu=useRef(),open=Boolean(place);
+  const show=()=>{const r=button.current.getBoundingClientRect(),top=r.bottom+6;setPlace({top,right:Math.max(8,window.innerWidth-r.right),maxHeight:Math.max(160,window.innerHeight-top-12),host:button.current.closest('.modal')?.parentElement||document.body})};
+  useEffect(()=>{if(!open)return;
+    const outside=e=>{if(!menu.current?.contains(e.target)&&!button.current?.contains(e.target))setPlace(null)};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setPlace(null);button.current?.focus()}};
+    document.addEventListener('mousedown',outside);document.addEventListener('keydown',key,true);window.addEventListener('scroll',outside,true);window.addEventListener('resize',outside);
+    return()=>{document.removeEventListener('mousedown',outside);document.removeEventListener('keydown',key,true);window.removeEventListener('scroll',outside,true);window.removeEventListener('resize',outside)}},[open]);
+  return <div className={`table-columns ${className}`}><button ref={button} type="button" className="table-columns-button" aria-expanded={open} onClick={()=>open?setPlace(null):show()}><Columns3 size={15}/>Kolom{count<total&&` (${count}/${total})`}</button>
+    {open&&createPortal(<div ref={menu} className="column-picker-menu table-columns-menu" role="group" aria-label="Tampilkan kolom" style={{top:place.top,right:place.right,maxHeight:place.maxHeight}} onMouseDown={e=>e.stopPropagation()}>{options.map(c=><label key={c.name}><input type="checkbox" checked={!hidden.includes(c.name)} onChange={()=>onToggle(c.name)}/><span>{c.name}</span></label>)}</div>,place.host)}
   </div>;
 }
 function FilterEditor({id, column, filter, options, onClose, onApply, panelRef}) {
