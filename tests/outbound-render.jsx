@@ -10,7 +10,7 @@ import WarehouseLayoutEditor from '../src/modules/WarehouseLayoutEditor.jsx';
 import {LocationMappingEditor} from '../src/modules/LocationMapping.jsx';
 import {rackScene} from '../src/modules/Rack3D.jsx';
 const s=createTestingState(seed()),user='OP-OUT-01',props={s,user,act:()=>{},navigate:()=>{},accountId:'USER-ADMIN'};
-let html=render(<Picking {...props}/>);assert(html.includes('Kereta picking'));assert(!html.includes('Filter Batch'));assert(!html.includes('SKU ke kereta picking'));
+let html=render(<Picking {...props}/>);assert(html.includes('Kereta picking'));assert(!html.includes('Ambil batch'));assert(html.includes('Riwayat picking'));assert(!html.includes('SKU ke kereta picking'));
 html=render(<WarehouseLayoutEditor {...props}/>);assert(html.includes('Tambah lokasi'));
 html=render(<LocationMappingEditor {...props} item={s.items[0]} onClose={()=>{}}/>);assert(html.includes('ABC dari Master SKU'));assert(!html.includes('Klasifikasi ABC gudang'));
 html=render(<LocationMappingEditor {...props} menu="master" item={s.items[0]} onClose={()=>{}}/>);assert(html.includes('Klasifikasi ABC gudang'));
