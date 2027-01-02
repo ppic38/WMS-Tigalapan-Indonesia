@@ -496,3 +496,5 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .cart-select.with-scan>.btn{grid-column:2;grid-row:1;justify-self:stretch;min-width:170px;height:46px}
 .cart-select.with-scan>.cart-scan{grid-column:1/-1;grid-row:2}
 @media(max-width:700px){.cart-select.with-scan{grid-template-columns:1fr}.cart-select.with-scan>.btn{grid-column:1;grid-row:3}}
+.demo-data{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-weight:600}
+.demo-data+.reset-data{margin-left:16px}
