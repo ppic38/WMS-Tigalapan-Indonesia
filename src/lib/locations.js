@@ -113,6 +113,29 @@ export function assignNewSkuLocation(s,sku,code,actor){
  const before=mappingValue(item);item.primaryLocation=loc.code;
  record(s,'Mapping SKU dari Putaway',item.sku,before,mappingValue(item),actor);
 }
+// Ganti rak saat lokasi utama dan reserve tidak bisa dipakai: operator mengajukan, SPV memutuskan.
+const registeredCodes=item=>[item?.primaryLocation,...(item?.reserveLocations||[])].filter(Boolean);
+export function putawayBlockReason(s,sku){
+ const item=s.items.find(i=>i.sku===norm(sku)),codes=registeredCodes(item);
+ const why=code=>{const c=locationCapacity(s,code);return !c.valid?'tidak aktif':c.blocked?'ditandai penuh':c.free===0?'penuh':'tidak bisa dipakai'};
+ return `${codes.map(code=>`${code} ${why(code)}`).join(', ')}${codes.length>1?'.':', belum ada reserve.'}`;
+}
+export const rackRequest=(s,sku)=>(s.approvals||[]).filter(a=>a.type==='PUTAWAY_RACK'&&a.sku===norm(sku)).at(-1)||null;
+export const rackChoices=(s,sku)=>{const taken=new Set(registeredCodes(s.items.find(i=>i.sku===norm(sku))));return openRacks(s).filter(r=>!taken.has(r.code))};
+export function requestPutawayRack(s,f,user){
+ const sku=norm(f.sku),rack=norm(f.rack),item=s.items.find(i=>i.sku===sku);
+ if(!item||isNewSku(item))throw Error('Pengajuan ganti rak hanya untuk SKU yang sudah punya lokasi');
+ if(activePutawayLocation(s,sku))throw Error('Lokasi SKU ini masih bisa dipakai');
+ if(rackRequest(s,sku)?.status==='PENDING_SPV')throw Error('Pengajuan rak untuk SKU ini masih menunggu SPV');
+ if(!rackChoices(s,sku).some(r=>r.code===rack))throw Error('Pilih rak dari daftar');
+ s.approvals.push({id:newId(),type:'PUTAWAY_RACK',refDoc:sku,sku,rack,cartNo:f.cartNo||'',qty:Number(f.qty)||0,status:'PENDING_SPV',createdAt:now(),createdBy:user,reason:`${putawayBlockReason(s,sku)} Minta rak ${rack}.`,history:[]});
+}
+export function applyPutawayRack(s,a,actor){
+ const item=s.items.find(i=>i.sku===a.sku);if(!item)throw Error('SKU tidak ditemukan');
+ if(!rackChoices(s,a.sku).some(r=>r.code===a.rack))throw Error(`Rak ${a.rack} sudah tidak bisa dipakai. Tolak pengajuan ini agar operator memilih rak lain.`);
+ const before=mappingValue(item);item.reserveLocations=[...(item.reserveLocations||[]),a.rack];
+ record(s,'Reserve dari Putaway (disetujui SPV)',item.sku,before,mappingValue(item),actor);
+}
 export function locationAssignments(s,code){
  return s.items.flatMap(i=>[...(i.primaryLocation===code?[{item:i,kind:'Utama'}]:[]),...((i.reserveLocations||[]).includes(code)?[{item:i,kind:'Reserve'}]:[])]);
 }

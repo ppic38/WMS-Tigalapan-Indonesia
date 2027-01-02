@@ -7,7 +7,7 @@ import WorkControl from '../WorkControl.jsx';
 import RackPicker from './RackPicker.jsx';
 import {activeWork,startWork} from '../lib/productivity.js';
 import {findItem,norm} from '../lib/data.js';
-import {activePutawayLocation,isNewSku,openRacks,locationCapacity} from '../lib/locations.js';
+import {activePutawayLocation,isNewSku,openRacks,locationCapacity,putawayBlockReason,rackRequest,rackChoices,requestPutawayRack} from '../lib/locations.js';
 const name=p=>p?.itemName?`${p.itemName}${p.size!=null?` / ${sizeLabel(p.size)}`:''}`:'';
 export default function Putaway({s,act,user}){
  const [cartNo,setCartNo]=useState(''),[runId,setRunId]=useState(''),[item,setItem]=useState(null),[last,setLast]=useState(null),[busy,setBusy]=useState(false),lock=useRef(false);
@@ -20,6 +20,9 @@ export default function Putaway({s,act,user}){
  async function saveLocation(code){if(lock.current)return false;if(!item)throw Error('Scan SKU terlebih dahulu');lock.current=true;setBusy(true);const {rack,...f}={...item,to:norm(code)};try{const next=await act(d=>putawayFromCart(d,f,user),'Putaway tersimpan; stok, kereta, produktivitas, dan laporan diperbarui');if(!next)return false;const finished=!readyPutawayCarts(next).some(c=>c.cartNo===cartNo);setLast({...f,finished});setItem(null);if(finished){setCartNo('');setRunId('')}return true}finally{lock.current=false;setBusy(false)}}
  const newSku=Boolean(item)&&isNewSku(findItem(s,item.sku)),racks=newSku?openRacks(s):[];
  const destination=!item?null:!newSku?activePutawayLocation(s,item.sku):item.rack?{...locationCapacity(s,item.rack),kind:'Rak pilihan (SKU baru)'}:null;
+ // SKU punya lokasi tetapi semuanya tidak bisa dipakai: ajukan rak lain ke SPV.
+ const blocked=Boolean(item)&&!newSku&&!destination,request=blocked?rackRequest(s,item.sku):null,waiting=request?.status==='PENDING_SPV';
+ const askRack=()=>act(d=>requestPutawayRack(d,{sku:item.sku,rack:item.rack,cartNo,qty:item.expectedQty},user),'Pengajuan rak dikirim ke SPV');
  const maxQty=item?Math.min(item.expectedQty,destination?.free??item.expectedQty):0;
  const product=item?findItem(s,item.sku):null;
  return <div className="receiving-page putaway-page"><PageHead title="Putaway" description="Pilih kereta → SKU & qty → lokasi tujuan. Scan lokasi langsung menyimpan."/>
@@ -37,8 +40,10 @@ export default function Putaway({s,act,user}){
  {item&&<div className="putaway-entry">
   <div className="putaway-fields">
    <Field label={`Qty putaway (pcs) · maksimal ${num(maxQty)}`}><div className="qty-max"><input id="putaway-qty" type="number" min="1" max={maxQty} step="1" value={item.qty} disabled={!ready||busy} onChange={e=>setItem({...item,qty:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('putaway-location')?.focus()}}}/><Button type="button" variant="secondary" disabled={!ready||busy} onClick={()=>setItem({...item,qty:String(maxQty)})}>Max</Button></div></Field>
-   <div className="scan-field">{newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}<ScanToggle label="Lokasi tujuan putaway"/></div>
+   <div className="scan-field">{blocked&&!waiting?<RackPicker key={item.requestId} racks={rackChoices(s,item.sku)} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})} hint="Perlu persetujuan SPV. Disimpan sebagai reserve."/>:newSku?<RackPicker key={item.requestId} racks={racks} value={item.rack} disabled={!ready||busy} onChange={rack=>setItem(current=>current&&{...current,rack})}/>:<PutawayDestination destination={destination}/>}<ScanToggle label="Lokasi tujuan putaway"/></div>
   </div>
+  {blocked&&<Notice tone={waiting?'blue':'amber'}>{waiting?`Menunggu persetujuan SPV untuk rak ${request.rack}. SKU lain di kereta ini tetap bisa diproses.`:<>{putawayBlockReason(s,item.sku)}{request?.status==='REJECTED'&&` Pengajuan rak ${request.rack} ditolak: ${request.history.at(-1)?.reason||''}`} Pilih rak lain lalu ajukan ke SPV.</>}</Notice>}
+  {blocked&&!waiting&&<Button className="putaway-save" disabled={!ready||busy||!item.rack} onClick={askRack}>Ajukan ke SPV</Button>}
   {!rackHidden&&<div><p className="putaway-scan-label">Scan barcode rak</p>
    <div className="putaway-scan"><ScanInput external key={item.requestId} id="putaway-location" label="Lokasi tujuan putaway" placeholder={newSku?'Scan barcode rak, langsung tersimpan':destination?`Scan rak ${destination.code}, langsung tersimpan`:'Lokasi belum tersedia'} allowPhoto disabled={!ready||busy||(!destination&&!newSku)} nextInputId="putaway-sku" onScan={saveLocation}/></div></div>}
   {destination&&<Button className="putaway-save" disabled={!ready||busy} onClick={()=>saveLocation(destination.code)}>Simpan ke {destination.code}</Button>}
