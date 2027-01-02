@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {PreferencesContext} from './preferences.jsx';
 import React, {Children, isValidElement, useContext, useEffect, useId, useRef, useState} from 'react';
 import {Columns3, Filter, X, ChevronLeft, ChevronRight, Download, PackageOpen} from 'lucide-react';
@@ -47,6 +48,9 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   const preferences=useContext(PreferencesContext),pageSize=requestedPageSize||preferences.tablePageSize||15;
   const [filters, setFilters] = useState({}), [open, setOpen] = useState(null), [page, setPage] = useState(1);
   const id = useId(), origin = useRef(), panel = useRef();
+  // Tabel yang langsung berada di Panel menaruh tombol Kolom di baris judul panel.
+  const root=useRef(),[head,setHead]=useState(null);
+  useEffect(()=>{const box=root.current?.parentElement;if(box?.classList.contains('panel')&&box.querySelector(':scope > .filter-table')===root.current)setHead(box.querySelector(':scope > .panel-head'))},[]);
   const storage=`wms-cols:${columns.map(c=>c.name).join('|')}`,[hidden,setHidden]=useState(()=>columnPicker?readHidden(storage):[]),[picking,setPicking]=useState(false);
   const optional=columnPicker?columns.filter((c,i)=>!fixedColumn(c,i)):[],shows=i=>fixedColumn(columns[i],i)||!hidden.includes(columns[i].name);
   const toggleColumn=name=>setHidden(current=>{const next=current.includes(name)?current.filter(v=>v!==name):[...current,name];try{localStorage.setItem(storage,JSON.stringify(next))}catch{}return next});
@@ -60,9 +64,9 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   function close() {setOpen(null); origin.current?.focus()}
   function update(index, filter) {setFilters(current => {const next = {...current}; if (isActiveFilter(filter)) next[index] = filter; else delete next[index]; return next}); setPage(1)}
   const exportRows = () => download(exportFilename || 'hasil-filter-tabel.csv', csv(filtered.map(row => Object.fromEntries(columns.flatMap((c,i) => c.export === false ? [] : [[c.name, row.values[i]]])))));
-  return <div className="filter-table" onKeyDown={e => {if (e.key === 'Escape' && open !== null) {e.preventDefault(); e.stopPropagation(); close()}}}>
+  return <div ref={root} className="filter-table" onKeyDown={e => {if (e.key === 'Escape' && open !== null) {e.preventDefault(); e.stopPropagation(); close()}}}>
     {exportFilename && !active.length && <div className="table-export-bar"><button type="button" className="text-button filtered-export" onClick={exportRows} disabled={!filtered.length}><Download size={15}/>Ekspor laporan</button></div>}
-    {optional.length>0&&<div className={`table-columns ${mobileRows?'filter-table-desktop':''}`}><button type="button" className="table-columns-button" aria-expanded={picking} onClick={()=>setPicking(v=>!v)}><Columns3 size={15}/>Kolom{visibleCount<columns.length&&` (${visibleCount}/${columns.length})`}</button>{picking&&<div className="table-columns-list" role="group" aria-label="Tampilkan kolom">{optional.map(c=><label key={c.name}><input type="checkbox" checked={!hidden.includes(c.name)} onChange={()=>toggleColumn(c.name)}/><span>{c.name}</span></label>)}</div>}</div>}
+    {optional.length>0&&(picker=>head?createPortal(picker,head):picker)(<div className={`table-columns ${mobileRows?'filter-table-desktop':''}`}><button type="button" className="table-columns-button" aria-expanded={picking} onClick={()=>setPicking(v=>!v)}><Columns3 size={15}/>Kolom{visibleCount<columns.length&&` (${visibleCount}/${columns.length})`}</button>{picking&&<div className="table-columns-list" role="group" aria-label="Tampilkan kolom">{optional.map(c=><label key={c.name}><input type="checkbox" checked={!hidden.includes(c.name)} onChange={()=>toggleColumn(c.name)}/><span>{c.name}</span></label>)}</div>}</div>)}
     {mobileRows && <div className="table-mobile-filters"><Filter size={16}/><label htmlFor={`${id}-column`}>Filter kolom</label><select id={`${id}-column`} value={open ?? ''} onChange={e => e.target.value !== '' && edit(Number(e.target.value), e)}><option value="">Pilih kolom…</option>{columns.map((c,i) => <option key={i} value={i}>{c.name}{isActiveFilter(filters[i]) ? ' • aktif' : ''}</option>)}</select></div>}
     {active.length > 0 && <div className="column-filter-summary"><span aria-live="polite"><strong>{filtered.length.toLocaleString('id-ID')}</strong> dari {rows.length.toLocaleString('id-ID')} data</span><div className="column-filter-chips">{active.map(([index]) => <span className="column-filter-chip" key={index}><button type="button" onClick={e => edit(Number(index), e)}>{columns[index].name}</button><button type="button" aria-label={`Hapus filter ${columns[index].name}`} onClick={() => update(index, null)}><X size={13}/></button></span>)}</div><button type="button" className="text-button" onClick={() => {setFilters({}); setPage(1); setOpen(null)}}>Reset semua filter</button><button type="button" className="text-button filtered-export" onClick={exportRows}><Download size={15}/>Ekspor hasil filter</button></div>}
     {open !== null && <FilterEditor key={open} id={`${id}-editor`} column={columns[open]} filter={filters[open]} options={distinctValues(rows, open)} onClose={close} onApply={filter => {update(open, filter); close()}} panelRef={panel}/>}
