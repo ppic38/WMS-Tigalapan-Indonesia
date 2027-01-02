@@ -488,3 +488,11 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .cart-scan:empty{display:none}
 .scan-section>.scan-field{margin-bottom:12px}
 .putaway-page .koli-list>.scan-field{margin-bottom:12px}
+
+/* Pilih kereta: daftar, ikon scan, dan tombol dalam satu baris; kolom scan muncul di bawahnya. */
+.cart-select.with-scan{grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:8px}
+.cart-select.with-scan>.scan-field{grid-column:1;grid-row:1;align-items:flex-end}
+.cart-select.with-scan>.scan-field>.scan-toggle{margin-top:0}
+.cart-select.with-scan>.btn{grid-column:2;grid-row:1;justify-self:stretch;min-width:170px;height:46px}
+.cart-select.with-scan>.cart-scan{grid-column:1/-1;grid-row:2}
+@media(max-width:700px){.cart-select.with-scan{grid-template-columns:1fr}.cart-select.with-scan>.btn{grid-column:1;grid-row:3}}
