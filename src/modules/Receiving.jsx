@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Upload,Download,Printer,Check,ArrowRight,Box,ScanLine,FileSpreadsheet,Plus} from 'lucide-react';
-import {Button,PageHead,Panel,Table,Field,Select,Modal,Notice,Product,Badge,num,ScanInput,Empty,SearchBox,sizeLabel} from '../ui.jsx';
+import {Button,PageHead,Panel,Table,Field,Select,Modal,Notice,Product,Badge,num,ScanInput,Empty,SearchBox,sizeLabel,brandName} from '../ui.jsx';
 import CartSelect from './CartSelect.jsx';
 import {receiptLines} from '../lib/actions.js';
 import {receiveKoli,confirmKoliIntake,beginKoliCart,checkKoliItem,setKoliCheckQty,finishKoliCheck} from '../lib/phase1.js';
@@ -17,8 +17,6 @@ import WorkControl from '../WorkControl.jsx';
 import {EvidenceCell,EvidenceList,FoundItemModal,evidenceFor} from './KoliEvidence.jsx';
 import TestingPack from './TestingPack.jsx';
 import {OperationalDetails} from '../OperationalUI.jsx';
-// Brand dari Master SKU; kode satu huruf pada data contoh bukan nama brand.
-const brandName=item=>{const b=String(item?.brand||'').trim();return b.length<2?'—':/^tigalapan$/i.test(b)?'Tigalapan':b};
 const reasons={SHORT_SHIPMENT:'Barang kurang',OVER_SHIPMENT:'Barang lebih',WRONG_ITEM:'Barang tidak sesuai',DAMAGED_IN_TRANSIT:'Rusak dalam perjalanan',UNEXPECTED_ITEM:'Item di luar daftar koli'};
 export default function Receiving({s,act,notify,user,navigate}){
  const queues=receivingQueues(s),work=activeWork(s,user),[testing,setTesting]=useState(false),[pull,setPull]=useState(null),pulled=useRef(false);

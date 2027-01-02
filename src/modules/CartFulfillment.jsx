@@ -72,10 +72,10 @@ export function Packing({s,act,user,navigate}){
  const rows=packingCartRows(s),active=s.packingKolis?.find(k=>k.status==='OPEN'&&k.ownerId===user),stores=s.stores.filter(st=>rows.some(r=>r.storeId===st.storeId)),[selected,setSelected]=useState(''),[legacy,setLegacy]=useState(false),storeId=stores.some(st=>st.storeId===selected)?selected:stores[0]?.storeId||'';
  const legacyState={...s,picks:s.picks.filter(p=>p.outboundVersion!==2)};
  if(legacy)return <><Button variant="secondary" onClick={()=>setLegacy(false)}>Kembali ke packing koli</Button><LegacyPacking s={legacyState} act={act} user={user} navigate={navigate}/></>;
- return <><PageHead title="Packing per koli" description="Satu koli dapat berisi seluruh atau sebagian beberapa batch untuk store yang sama."><Button variant="secondary" onClick={()=>navigate('picking')}>Buka picking</Button><Button variant="secondary" onClick={()=>navigate('shipping')}>Buka pengiriman</Button></PageHead>
+ return <div className="receiving-page inventory-page packing-page"><PageHead title="Packing per koli" description="Satu koli dapat berisi seluruh atau sebagian beberapa batch untuk store yang sama."><Button variant="secondary" onClick={()=>navigate('picking')}>Buka picking</Button><Button variant="secondary" onClick={()=>navigate('shipping')}>Buka pengiriman</Button></PageHead>
  {active?<KoliProcess key={active.koliNo} s={s} act={act} user={user} k={active}/>:<Panel title="Mulai koli packing" subtitle={`${num(sum(rows,'remaining'))} pcs hasil batch picking finish`}>
  {rows.length?<div className="scan-section"><Field label="Store tujuan"><Select value={storeId} onChange={e=>setSelected(e.target.value)}>{stores.map(st=><option key={st.storeId} value={st.storeId}>{st.storeName}</option>)}</Select></Field><KoliStart key={storeId} storeId={storeId} act={act} user={user}/></div>:<Empty title="Belum ada batch picking finish" description="Selesaikan seluruh tugas dalam batch untuk memindahkan isinya ke koli packing." action={<Button onClick={()=>navigate('picking')}>Buka picking</Button>}/>}
  </Panel>}
  {legacyState.picks.some(p=>!['CANCELLED','SHIPPED','PACKED'].includes(p.status)&&p.lines.some(l=>l.qty>0&&l.pickedQty===l.qty))&&<Button variant="secondary" onClick={()=>setLegacy(true)}>Selesaikan packing sebelum pembaruan</Button>}
- </>;
+ </div>;
 }
