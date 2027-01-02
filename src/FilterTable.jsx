@@ -48,11 +48,11 @@ function FilterTable({columns, children, empty, emptyText='Belum ada data', colS
   const preferences=useContext(PreferencesContext),pageSize=requestedPageSize||preferences.tablePageSize||15;
   const [filters, setFilters] = useState({}), [open, setOpen] = useState(null), [page, setPage] = useState(1);
   const id = useId(), origin = useRef(), panel = useRef();
-  // Tombol Kolom ditaruh di baris kolom cari; kalau tidak ada, di baris judul panel.
+  // Tombol Kolom ditaruh di baris kolom cari atau Mulai kerja; kalau tidak ada, di baris judul panel.
   const root=useRef(),[slot,setSlot]=useState(null);
   useEffect(()=>{const box=root.current?.parentElement;if(!box?.classList.contains('panel')||box.querySelector(':scope > .filter-table')!==root.current)return;
     const search=[...box.querySelectorAll(':scope > .toolbar, :scope > .location-controls')].find(line=>line.querySelector('.searchbox'));
-    setSlot(search||box.querySelector(':scope > .panel-head'))},[]);
+    setSlot(search||box.querySelector(':scope > .work-control.inline .work-control-actions')||box.querySelector(':scope > .panel-head'))},[]);
   const storage=`wms-cols:${columns.map(c=>c.name).join('|')}`,[hidden,setHidden]=useState(()=>columnPicker?readHidden(storage):[]);
   const optional=columnPicker?columns.filter((c,i)=>!fixedColumn(c,i)):[],shows=i=>fixedColumn(columns[i],i)||!hidden.includes(columns[i].name);
   const toggleColumn=name=>setHidden(current=>{const next=current.includes(name)?current.filter(v=>v!==name):[...current,name];try{localStorage.setItem(storage,JSON.stringify(next))}catch{}return next});

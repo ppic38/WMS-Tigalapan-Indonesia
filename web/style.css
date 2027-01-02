@@ -563,3 +563,7 @@ tfoot td{background:#eff5ff;color:#1d4ed8;border-top:1px solid #2563eb}
 .koli-start>.koli-no .field{flex:0 0 220px}
 .koli-start>:not(.field):not(.koli-no){flex-basis:100%}
 @media(max-width:700px){.koli-start>.koli-no{flex-basis:100%;flex-wrap:wrap}.koli-start>.koli-no .field{flex:1 1 100%}.koli-start>.koli-no>.btn,.koli-start>.koli-no>.scan-toggle{margin-top:0}.koli-start>.koli-no>.btn{flex:1}}
+
+/* Kolom satu baris dengan tombol Mulai kerja, selalu paling kanan. */
+.work-control-actions>.table-columns{order:99;flex:none;padding:0;margin:0}
+.work-control-actions>.table-columns::before{content:'';width:1px;height:28px;margin-right:12px;background:#d6deee;align-self:center}
